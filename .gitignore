@@ -1,0 +1,29 @@
+# Environment & rahasia
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*docs/
+*agents/
+
+# Dependencies & build umum (Node.js / Web)
+node_modules/
+dist/
+build/
+.cache/
+
+# Android / Gradle (hapus jika bukan proyek mobile)
+.gradle/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
