@@ -13,13 +13,22 @@ dist/
 build/
 .cache/
 
-# Android / Gradle (hapus jika bukan proyek mobile)
+# Android / Gradle / Flutter
 .gradle/
 local.properties
 *.apk
 *.aab
 *.keystore
 *.jks
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+apps/mobile/build/
+apps/mobile/android/app/debug/
+apps/mobile/android/app/profile/
+apps/mobile/android/app/release/
 
 # IDE & OS
 .idea/
