@@ -2,8 +2,27 @@
   "name": "edunexa-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Edunexa Home Backend API (placeholder bootstrap for M1 TASK-001; upgraded to NestJS + Prisma in TASK-002/003)",
+  "description": "Edunexa Home Backend API (M1 TASK-002: Prisma schema & bootstrap seed; upgraded to NestJS in TASK-003)",
   "scripts": {
-    "start": "node src/main.js"
+    "start": "node src/main.js",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:seed": "prisma db seed"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "bcrypt": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
+    "@types/node": "^20.17.0",
+    "prisma": "^6.6.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
   }
 }

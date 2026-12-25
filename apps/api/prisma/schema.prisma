@@ -1,0 +1,317 @@
+// ==============================================================================
+// Edunexa Home — Prisma Schema (MySQL 8.0, InnoDB, utf8mb4, UTC)
+// Referensi: architecture.md (§4.1, §4.2, ADR-002, ADR-003) & BR-001 s.d. BR-009
+// ==============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------------------------
+// Enums
+// ------------------------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+  TENTOR
+  STUDENT
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  DEACTIVATED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+// ------------------------------------------------------------------------------
+// 1. Akun & Akses Program (users, student_programs)
+// ------------------------------------------------------------------------------
+
+model User {
+  id                 String     @id @default(uuid()) @db.VarChar(36)
+  fullName           String     @map("full_name") @db.VarChar(150)
+  email              String     @unique @db.VarChar(191)
+  phone              String?    @db.VarChar(20)
+  passwordHash       String     @map("password_hash") @db.VarChar(255)
+  role               UserRole
+  status             UserStatus @default(PENDING)
+  requestedProgramId String?    @map("requested_program_id") @db.VarChar(36)
+  rejectionReason    String?    @map("rejection_reason") @db.Text
+  tokenVersion       Int        @default(1) @map("token_version")
+  createdAt          DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+
+  requestedProgram Program?         @relation("RequestedProgram", fields: [requestedProgramId], references: [id], onDelete: SetNull)
+  studentPrograms  StudentProgram[]
+  createdTopics    Topic[]          @relation("TopicCreator")
+  createdVideos    Video[]          @relation("VideoCreator")
+  createdPdfs      PdfModule[]      @relation("PdfCreator")
+  createdQuestions Question[]       @relation("QuestionCreator")
+  createdPackages  QuizPackage[]    @relation("PackageCreator")
+  createdClasses   LiveClass[]      @relation("LiveClassCreator")
+  quizAttempts     QuizAttempt[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model StudentProgram {
+  userId     String   @map("user_id") @db.VarChar(36)
+  programId  String   @map("program_id") @db.VarChar(36)
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.DateTime(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@id([userId, programId])
+  @@map("student_programs")
+}
+
+// ------------------------------------------------------------------------------
+// 2. Katalog Materi 4 Tingkat (programs -> subjects -> topics -> videos/pdf_modules)
+// ------------------------------------------------------------------------------
+
+model Program {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  slug         String   @unique @db.VarChar(60)
+  name         String   @db.VarChar(100)
+  description  String?  @db.Text
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  requestedByUsers User[]           @relation("RequestedProgram")
+  studentPrograms  StudentProgram[]
+  subjects         Subject[]
+  quizPackages     QuizPackage[]
+  liveClasses      LiveClass[]
+
+  @@map("programs")
+}
+
+model Subject {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  programId    String   @map("program_id") @db.VarChar(36)
+  name         String   @db.VarChar(120)
+  description  String?  @db.Text
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+  topics  Topic[]
+
+  @@unique([programId, name])
+  @@map("subjects")
+}
+
+model Topic {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  subjectId    String   @map("subject_id") @db.VarChar(36)
+  title        String   @db.VarChar(180)
+  description  String?  @db.Text
+  displayOrder Int      @default(0) @map("display_order")
+  createdById  String   @map("created_by") @db.VarChar(36)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  subject    Subject     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  createdBy  User        @relation("TopicCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  videos     Video[]
+  pdfModules PdfModule[]
+  questions  Question[]
+
+  @@index([subjectId, displayOrder])
+  @@map("topics")
+}
+
+model Video {
+  id             String        @id @default(uuid()) @db.VarChar(36)
+  topicId        String        @map("topic_id") @db.VarChar(36)
+  title          String        @db.VarChar(200)
+  youtubeUrl     String        @map("youtube_url") @db.VarChar(500)
+  youtubeVideoId String        @map("youtube_video_id") @db.VarChar(20)
+  status         ContentStatus @default(DRAFT)
+  displayOrder   Int           @default(0) @map("display_order")
+  createdById    String        @map("created_by") @db.VarChar(36)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // BR-005: Proteksi hapus Topik bila masih terikat materi
+  topic     Topic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("VideoCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([topicId, status, displayOrder])
+  @@map("videos")
+}
+
+model PdfModule {
+  id               String        @id @default(uuid()) @db.VarChar(36)
+  topicId          String        @map("topic_id") @db.VarChar(36)
+  title            String        @db.VarChar(200)
+  storageKey       String        @unique @map("storage_key") @db.VarChar(120)
+  originalFilename String        @map("original_filename") @db.VarChar(255)
+  fileSizeBytes    Int           @map("file_size_bytes")
+  status           ContentStatus @default(DRAFT)
+  displayOrder     Int           @default(0) @map("display_order")
+  createdById      String        @map("created_by") @db.VarChar(36)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // BR-005: Proteksi hapus Topik bila masih terikat materi
+  topic     Topic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("PdfCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([topicId, status, displayOrder])
+  @@map("pdf_modules")
+}
+
+// ------------------------------------------------------------------------------
+// 3. Bank Soal & Paket Latihan (questions, quiz_packages, quiz_package_questions)
+// ------------------------------------------------------------------------------
+
+model Question {
+  id                  String    @id @default(uuid()) @db.VarChar(36)
+  // BR-006: Wajib tepat 1 tag Topik (NOT NULL) & BR-005: ON DELETE RESTRICT
+  topicId             String    @map("topic_id") @db.VarChar(36)
+  passageText         String?   @map("passage_text") @db.LongText
+  questionText        String    @map("question_text") @db.Text
+  questionImageKey    String?   @map("question_image_key") @db.VarChar(120)
+  optionsJson         Json      @map("options_json")
+  correctOption       String    @map("correct_option") @db.Char(1)
+  explanationText     String    @map("explanation_text") @db.Text
+  explanationImageKey String?   @map("explanation_image_key") @db.VarChar(120)
+  createdById         String    @map("created_by") @db.VarChar(36)
+  // ADR-003: Soft delete agar riwayat kuis tetap utuh
+  deletedAt           DateTime? @map("deleted_at") @db.DateTime(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  topic            Topic                 @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  createdBy        User                  @relation("QuestionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  packageQuestions QuizPackageQuestion[]
+  attemptAnswers   AttemptAnswer[]
+
+  @@index([topicId, deletedAt])
+  @@map("questions")
+}
+
+model QuizPackage {
+  id              String        @id @default(uuid()) @db.VarChar(36)
+  programId       String        @map("program_id") @db.VarChar(36)
+  title           String        @db.VarChar(200)
+  description     String?       @db.Text
+  durationMinutes Int?          @map("duration_minutes")
+  status          ContentStatus @default(DRAFT)
+  createdById     String        @map("created_by") @db.VarChar(36)
+  // ADR-003: Soft delete
+  deletedAt       DateTime?     @map("deleted_at") @db.DateTime(3)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+
+  program   Program               @relation(fields: [programId], references: [id], onDelete: Restrict)
+  createdBy User                  @relation("PackageCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  questions QuizPackageQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([programId, status, deletedAt])
+  @@map("quiz_packages")
+}
+
+model QuizPackageQuestion {
+  packageId    String @map("package_id") @db.VarChar(36)
+  questionId   String @map("question_id") @db.VarChar(36)
+  displayOrder Int    @default(0) @map("display_order")
+
+  package  QuizPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, questionId])
+  @@map("quiz_package_questions")
+}
+
+// ------------------------------------------------------------------------------
+// 4. Percobaan Kuis & Jawaban (quiz_attempts, attempt_answers)
+// ------------------------------------------------------------------------------
+
+model QuizAttempt {
+  id                 String        @id @default(uuid()) @db.VarChar(36)
+  userId             String        @map("user_id") @db.VarChar(36)
+  packageId          String        @map("package_id") @db.VarChar(36)
+  status             AttemptStatus @default(IN_PROGRESS)
+  startedAt          DateTime      @default(now()) @map("started_at") @db.DateTime(3)
+  expiresAt          DateTime?     @map("expires_at") @db.DateTime(3)
+  submittedAt        DateTime?     @map("submitted_at") @db.DateTime(3)
+  // BR-007: Tanggal kalender WITA (UTC+8) saat selesai untuk kuota 3x/hari/paket
+  witaDate           DateTime?     @map("wita_date") @db.Date
+  totalScore         Int?          @map("total_score")
+  autoSubmitted      Boolean       @default(false) @map("auto_submitted")
+  // ADR-003: Immutable JSON snapshot hasil & pembahasan saat SUBMITTED
+  resultSnapshotJson Json?         @map("result_snapshot_json")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  package QuizPackage     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  answers AttemptAnswer[]
+
+  @@index([userId, packageId, witaDate])
+  @@index([userId, status])
+  @@map("quiz_attempts")
+}
+
+model AttemptAnswer {
+  id             String   @id @default(uuid()) @db.VarChar(36)
+  attemptId      String   @map("attempt_id") @db.VarChar(36)
+  questionId     String   @map("question_id") @db.VarChar(36)
+  selectedOption String?  @map("selected_option") @db.Char(1)
+  answeredAt     DateTime @default(now()) @map("answered_at") @db.DateTime(3)
+
+  attempt  QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  // Auto-save idempoten (UPSERT)
+  @@unique([attemptId, questionId])
+  @@map("attempt_answers")
+}
+
+// ------------------------------------------------------------------------------
+// 5. Jadwal Live Class Zoom (live_classes)
+// ------------------------------------------------------------------------------
+
+model LiveClass {
+  id             String   @id @default(uuid()) @db.VarChar(36)
+  programId      String   @map("program_id") @db.VarChar(36)
+  title          String   @db.VarChar(200)
+  instructorName String   @map("instructor_name") @db.VarChar(150)
+  startAt        DateTime @map("start_at") @db.DateTime(3)
+  endAt          DateTime @map("end_at") @db.DateTime(3)
+  zoomUrl        String   @map("zoom_url") @db.VarChar(500)
+  meetingId      String?  @map("meeting_id") @db.VarChar(60)
+  passcode       String?  @db.VarChar(60)
+  createdById    String   @map("created_by") @db.VarChar(36)
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  program   Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+  createdBy User    @relation("LiveClassCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([programId, startAt, endAt])
+  @@map("live_classes")
+}
