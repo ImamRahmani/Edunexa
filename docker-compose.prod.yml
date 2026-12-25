@@ -1,0 +1,48 @@
+# Produksi VPS Ubuntu 24.04 (Auto-HTTPS via Caddy Let's Encrypt).
+# Jalankan dengan: `docker compose -f docker-compose.prod.yml up -d --build`
+services:
+  mysql:
+    extends:
+      file: docker-compose.yml
+      service: mysql
+    networks:
+      - edunexa_net
+
+  api:
+    extends:
+      file: docker-compose.yml
+      service: api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+    networks:
+      - edunexa_net
+
+  caddy:
+    extends:
+      file: docker-compose.yml
+      service: caddy
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edunexa_net
+
+volumes:
+  mysql_data:
+  edunexa_storage:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edunexa_net:
+    driver: bridge

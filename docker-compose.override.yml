@@ -1,0 +1,16 @@
+# Override lokal (otomatis dimuat oleh `docker compose up -d`).
+# Ekspos HTTP di http://localhost:8080 tanpa HTTPS.
+services:
+  mysql:
+    ports:
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306"
+
+  api:
+    environment:
+      NODE_ENV: development
+
+  caddy:
+    ports:
+      - "8080:80"
+    volumes:
+      - ./infra/Caddyfile.local:/etc/caddy/Caddyfile:ro
