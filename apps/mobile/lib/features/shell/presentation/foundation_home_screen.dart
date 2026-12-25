@@ -1,40 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../core/widgets/error_state.dart';
-import '../../../core/widgets/skeleton_card.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../auth/presentation/auth_controller.dart';
 
-/// Kerangka Beranda Murid (fondasi MOB-04 untuk TASK-005).
+/// Kerangka Beranda Murid (MOB-04 sementara hingga TASK-020 agregasi penuh).
 /// Mengunci guardrails design.md: tanpa ikon lonceng, tanpa search bar global, tanpa rating bintang.
-class FoundationHomeScreen extends StatefulWidget {
+class FoundationHomeScreen extends ConsumerWidget {
   const FoundationHomeScreen({super.key});
 
-  @override
-  State<FoundationHomeScreen> createState() => _FoundationHomeScreenState();
-}
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'M';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return '${parts.first.substring(0, 1)}${parts[1].substring(0, 1)}'.toUpperCase();
+  }
 
-class _FoundationHomeScreenState extends State<FoundationHomeScreen> {
-  String _statePreview = 'ready';
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final authState = ref.watch(authControllerProvider);
+    final user = authState.user;
+    final displayName = user?.fullName.isNotEmpty == true ? user!.fullName : 'Murid Edunexa';
+    final activePrograms = user?.activePrograms ?? const [];
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        // Header sapaan + avatar 48x48dp (tanpa ikon lonceng sesuai design.md)
+        // Header sapaan + avatar 48x48dp menuju MOB-16 (tanpa ikon lonceng sesuai design.md)
         Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Halo, Murid Edunexa', style: textTheme.headlineMedium),
+                  Text(
+                    'Halo, $displayName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.headlineMedium,
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     'Siap belajar terarah hari ini? (WITA)',
@@ -44,26 +52,29 @@ class _FoundationHomeScreenState extends State<FoundationHomeScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            SizedBox(
-              width: AppSpacing.minTouchTarget,
-              height: AppSpacing.minTouchTarget,
-              child: Material(
-                color: AppColors.primary50,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Profil Murid (MOB-16) akan diaktifkan pada Milestone 2.'),
+            Semantics(
+              button: true,
+              label: 'Buka Profil Murid',
+              excludeSemantics: true,
+              child: SizedBox(
+                width: AppSpacing.minTouchTarget,
+                height: AppSpacing.minTouchTarget,
+                child: Material(
+                  color: AppColors.primary50,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    key: const Key('profile_avatar_button'),
+                    customBorder: const CircleBorder(),
+                    onTap: () => context.push(AppRoutes.profile),
+                    child: Center(
+                      child: Text(
+                        _initials(displayName),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary600,
+                        ),
                       ),
-                    );
-                  },
-                  child: const Center(
-                    child: Icon(
-                      Icons.person_rounded,
-                      color: AppColors.primary500,
-                      semanticLabel: 'Profil Murid',
                     ),
                   ),
                 ),
@@ -80,9 +91,15 @@ class _FoundationHomeScreenState extends State<FoundationHomeScreen> {
             children: [
               Text('Program Aktif:', style: textTheme.labelSmall),
               const SizedBox(width: AppSpacing.sm),
-              _ProgramChip(label: 'SMA'),
-              const SizedBox(width: AppSpacing.sm),
-              _ProgramChip(label: 'IELTS'),
+              if (activePrograms.isEmpty)
+                const _ProgramChip(label: 'Belum ditetapkan')
+              else
+                ...activePrograms.map(
+                  (program) => Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: _ProgramChip(label: program.name),
+                  ),
+                ),
             ],
           ),
         ),
@@ -103,8 +120,8 @@ class _FoundationHomeScreenState extends State<FoundationHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const StatusBadge(
-                variant: StatusBadgeVariant.neutral,
-                label: 'Fondasi M1 · TASK-005',
+                variant: StatusBadgeVariant.success,
+                label: 'Akun Aktif · Edunexa Home',
               ),
               const SizedBox(height: AppSpacing.md),
               const Text(
@@ -118,7 +135,7 @@ class _FoundationHomeScreenState extends State<FoundationHomeScreen> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Akses materi video, ringkasan PDF, latihan soal, dan jadwal Live Class WITA.',
+                'Akses materi video, ringkasan PDF, latihan soal, dan jadwal Live Class WITA sesuai Program aktif Anda.',
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
@@ -175,80 +192,22 @@ class _FoundationHomeScreenState extends State<FoundationHomeScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        // Pratinjau Komponen Reusable UI States
-        Text('Standar Komponen UI States', style: textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
-        const Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            StatusBadge(variant: StatusBadgeVariant.success, label: 'Lulus >= 60%'),
-            StatusBadge(variant: StatusBadgeVariant.danger, label: 'Perlu Diperbaiki'),
-            StatusBadge(variant: StatusBadgeVariant.live, label: 'LIVE'),
-            StatusBadge(variant: StatusBadgeVariant.warning, label: 'Menunggu'),
-            StatusBadge(variant: StatusBadgeVariant.neutral, label: 'Arsip'),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('Siap'),
-              selected: _statePreview == 'ready',
-              onSelected: (_) => setState(() => _statePreview = 'ready'),
-            ),
-            ChoiceChip(
-              label: const Text('Memuat'),
-              selected: _statePreview == 'loading',
-              onSelected: (_) => setState(() => _statePreview = 'loading'),
-            ),
-            ChoiceChip(
-              label: const Text('Kosong'),
-              selected: _statePreview == 'empty',
-              onSelected: (_) => setState(() => _statePreview = 'empty'),
-            ),
-            ChoiceChip(
-              label: const Text('Error'),
-              selected: _statePreview == 'error',
-              onSelected: (_) => setState(() => _statePreview = 'error'),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        if (_statePreview == 'loading')
-          const SkeletonCard(lines: 3)
-        else if (_statePreview == 'empty')
-          EmptyState(
-            title: 'Belum ada materi terbit',
-            description: 'Materi belajar akan tampil di sini setelah diterbitkan pengelola.',
-            actionLabel: 'Kembali',
-            onAction: () => setState(() => _statePreview = 'ready'),
-          )
-        else if (_statePreview == 'error')
-          ErrorState(
-            message: 'Koneksi ke server terputus. Periksa internet Anda lalu coba lagi.',
-            onRetry: () => setState(() => _statePreview = 'ready'),
-          )
-        else
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Design System Siap Digunakan', style: textTheme.titleMedium),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Tema Royal Indigo, tipografi Plus Jakarta Sans, touch target >= 48dp, dan navigasi 4 tab aktif tanpa overflow pada lebar 360px.',
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-              ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Tahap Pengembangan Berikutnya', style: textTheme.titleMedium),
+                const SizedBox(height: 6),
+                Text(
+                  'Katalog materi 4 tingkat, latihan soal dengan Smart Remediation, dan jadwal Live Class dinamis akan dilengkapi pada Milestone 3–5.',
+                  style: textTheme.bodyMedium,
+                ),
+              ],
             ),
           ),
+        ),
       ],
     );
   }

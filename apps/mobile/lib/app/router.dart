@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../core/theme/app_colors.dart';
+import '../features/auth/domain/auth_models.dart';
+import '../features/auth/presentation/account_status_screen.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/profile_screen.dart';
+import '../features/auth/presentation/register_screen.dart';
 import '../features/shell/presentation/foundation_home_screen.dart';
 import '../features/shell/presentation/tab_placeholder_screen.dart';
 import 'app_shell.dart';
@@ -8,16 +15,89 @@ import 'app_shell.dart';
 class AppRoutes {
   const AppRoutes._();
 
+  static const String splash = '/splash';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String accountStatus = '/account-status';
+  static const String profile = '/profile';
+
   static const String home = '/';
   static const String materials = '/materials';
   static const String quizzes = '/quizzes';
   static const String liveClasses = '/live-classes';
 }
 
+class _AuthRouterRefresh extends ChangeNotifier {
+  void trigger() => notifyListeners();
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _AuthRouterRefresh();
+  ref.listen<AuthState>(authControllerProvider, (_, __) {
+    refreshNotifier.trigger();
+  });
+  ref.onDispose(refreshNotifier.dispose);
+
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+
+      if (auth.status == AuthStatus.initializing) {
+        return loc == AppRoutes.splash ? null : AppRoutes.splash;
+      }
+
+      if (auth.status == AuthStatus.unauthenticated) {
+        if (loc == AppRoutes.login || loc == AppRoutes.register) {
+          return null;
+        }
+        return AppRoutes.login;
+      }
+
+      if (auth.status == AuthStatus.blocked) {
+        return loc == AppRoutes.accountStatus ? null : AppRoutes.accountStatus;
+      }
+
+      // AuthStatus.authenticated
+      if (loc == AppRoutes.splash ||
+          loc == AppRoutes.login ||
+          loc == AppRoutes.register ||
+          loc == AppRoutes.accountStatus) {
+        return AppRoutes.home;
+      }
+
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (context, state) => const _SplashLoadingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        name: 'register',
+        builder: (context, state) => RegisterScreen(
+          initialEmail: state.uri.queryParameters['email'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.accountStatus,
+        name: 'accountStatus',
+        builder: (context, state) => const AccountStatusScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        name: 'profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -79,3 +159,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class _SplashLoadingScreen extends StatelessWidget {
+  const _SplashLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: Center(
+        child: CircularProgressIndicator(color: AppColors.primary500),
+      ),
+    );
+  }
+}
