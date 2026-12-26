@@ -71,6 +71,7 @@ echo "=== [5/6] Konfigurasi Docker Log Rotation (max-size: 10m, max-file: 3) ===
 mkdir -p /etc/docker
 cat <<'EOF' > /etc/docker/daemon.json
 {
+  "dns": ["1.1.1.1", "8.8.8.8"],
   "log-driver": "json-file",
   "log-opts": {
     "max-size": "10m",
