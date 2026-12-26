@@ -28,9 +28,9 @@ export interface SidebarItem {
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
   { label: 'Ringkasan', to: '/', icon: LayoutDashboard, ready: true },
-  { label: 'Program & Mapel', to: '/catalog/programs', icon: Layers, adminOnly: true },
-  { label: 'Bab / Topik', to: '/catalog/topics', icon: FolderKanban },
-  { label: 'Video & PDF', to: '/catalog/materials', icon: BookOpen },
+  { label: 'Program & Mapel', to: '/catalog/programs', icon: Layers, adminOnly: true, ready: true },
+  { label: 'Bab / Topik', to: '/catalog/topics', icon: FolderKanban, ready: true },
+  { label: 'Video & PDF', to: '/catalog/materials', icon: BookOpen, ready: true },
   { label: 'Bank Soal', to: '/questions', icon: FileQuestion },
   { label: 'Paket Latihan', to: '/quiz-packages', icon: ClipboardList },
   { label: 'Jadwal Live Class', to: '/live-classes', icon: Video },

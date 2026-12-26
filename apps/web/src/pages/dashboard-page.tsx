@@ -87,6 +87,7 @@ export function DashboardPage() {
           icon: BookOpen,
           iconBg: 'bg-accent-blueBg',
           iconColor: 'text-accent-blueIcon',
+          to: '/catalog/materials',
         },
         {
           label: 'Live Class Mendatang',
@@ -107,6 +108,7 @@ export function DashboardPage() {
         icon: BookOpen,
         iconBg: 'bg-accent-blueBg',
         iconColor: 'text-accent-blueIcon',
+        to: '/catalog/materials',
       },
       {
         label: 'Soal Saya',
@@ -263,15 +265,19 @@ export function DashboardPage() {
                 Soal, Paket Latihan, dan Jadwal Live Class.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm text-text-secondary">
+            <CardContent className="space-y-3 text-sm text-text-secondary">
               <p>
                 • Anda dapat menautkan materi dan soal ke Topik mana pun yang tersedia, serta
                 mengubah atau menghapus konten yang Anda buat sendiri.
               </p>
-              <p>
-                • Menu katalog materi, bank soal, dan jadwal Live Class akan aktif bertahap pada
-                Milestone 3–5.
-              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <Button asChild size="pill">
+                  <Link to="/catalog/topics">Kelola Bab / Topik</Link>
+                </Button>
+                <Button asChild variant="outline" size="pill">
+                  <Link to="/catalog/materials">Kelola Video &amp; PDF</Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}
