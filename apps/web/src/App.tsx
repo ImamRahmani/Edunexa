@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute, RoleRoute } from '@/components/shared/route-guards';
 import { AuthProvider } from '@/contexts/auth-context';
 import { DashboardPage } from '@/pages/dashboard-page';
+import { LiveClassesPage } from '@/pages/live-classes-page';
 import { LoginPage } from '@/pages/login-page';
 import { MaterialsPage } from '@/pages/materials-page';
 import { ProgramsSubjectsPage } from '@/pages/programs-subjects-page';
@@ -96,6 +97,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <QuizPackageEditorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/live-classes"
+            element={
+              <ProtectedRoute>
+                <LiveClassesPage />
               </ProtectedRoute>
             }
           />

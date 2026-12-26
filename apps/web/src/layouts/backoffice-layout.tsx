@@ -33,7 +33,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { label: 'Video & PDF', to: '/catalog/materials', icon: BookOpen, ready: true },
   { label: 'Bank Soal', to: '/questions', icon: FileQuestion, ready: true },
   { label: 'Paket Latihan', to: '/quiz-packages', icon: ClipboardList, ready: true },
-  { label: 'Jadwal Live Class', to: '/live-classes', icon: Video },
+  { label: 'Jadwal Live Class', to: '/live-classes', icon: Video, ready: true },
   { label: 'Manajemen Murid', to: '/users/students', icon: Users, adminOnly: true, ready: true },
   { label: 'Manajemen Tentor', to: '/users/tentors', icon: UserCheck, adminOnly: true, ready: true },
 ];

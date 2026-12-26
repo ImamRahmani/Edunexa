@@ -96,6 +96,7 @@ export function DashboardPage() {
           icon: Video,
           iconBg: 'bg-accent-purpleBg',
           iconColor: 'text-accent-purpleIcon',
+          to: '/live-classes',
         },
       ];
     }
@@ -126,6 +127,7 @@ export function DashboardPage() {
         icon: Video,
         iconBg: 'bg-accent-yellowBg',
         iconColor: 'text-accent-yellowIcon',
+        to: '/live-classes',
       },
     ];
   }, [data]);
@@ -229,6 +231,12 @@ export function DashboardPage() {
                     Manajemen Tentor
                   </Link>
                 </Button>
+                <Button asChild variant="outline" size="pill">
+                  <Link to="/live-classes">
+                    <Video className="h-4 w-4" aria-hidden="true" />
+                    Jadwal Live Class
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
 
@@ -283,6 +291,9 @@ export function DashboardPage() {
                 </Button>
                 <Button asChild variant="outline" size="pill">
                   <Link to="/quiz-packages">Paket Latihan</Link>
+                </Button>
+                <Button asChild variant="outline" size="pill">
+                  <Link to="/live-classes">Jadwal Live Class</Link>
                 </Button>
               </div>
             </CardContent>
