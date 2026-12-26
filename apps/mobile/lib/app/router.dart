@@ -18,6 +18,7 @@ import '../features/quiz/domain/quiz_models.dart';
 import '../features/quiz/presentation/quiz_detail_screen.dart';
 import '../features/quiz/presentation/quiz_list_screen.dart';
 import '../features/quiz/presentation/quiz_result_screen.dart';
+import '../features/quiz/presentation/quiz_review_screen.dart';
 import '../features/quiz/presentation/quiz_taking_screen.dart';
 import '../features/shell/presentation/foundation_home_screen.dart';
 import '../features/shell/presentation/tab_placeholder_screen.dart';
@@ -42,6 +43,7 @@ class AppRoutes {
   static const String quizDetail = '/quizzes/:packageId';
   static const String quizTaking = '/quizzes/:packageId/take';
   static const String quizResult = '/quizzes/attempts/:attemptId/result';
+  static const String quizReview = '/quizzes/attempts/:attemptId/review';
   static const String liveClasses = '/live-classes';
 }
 
@@ -152,6 +154,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             return PdfViewerScreen(args: args);
           }
           return const CatalogSubjectsScreen();
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.quizReview,
+        name: 'quizReview',
+        builder: (context, state) {
+          final attemptId = state.pathParameters['attemptId'] ?? '';
+          final args = state.extra;
+          if (args is QuizReviewRouteArgs) {
+            return QuizReviewScreen(args: args);
+          }
+          return QuizReviewScreen(
+            args: QuizReviewRouteArgs(attemptId: attemptId),
+          );
         },
       ),
       GoRoute(

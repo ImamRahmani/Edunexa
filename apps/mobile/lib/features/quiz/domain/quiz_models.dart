@@ -824,6 +824,18 @@ class QuizResultRouteArgs {
   final QuizResultData? initialResult;
 }
 
+class QuizReviewRouteArgs {
+  const QuizReviewRouteArgs({
+    required this.attemptId,
+    this.initialResult,
+    this.initialQuestionIndex = 0,
+  });
+
+  final String attemptId;
+  final QuizResultData? initialResult;
+  final int initialQuestionIndex;
+}
+
 DateTime? _parseDateTime(dynamic raw) {
   if (raw is String && raw.isNotEmpty) {
     return DateTime.tryParse(raw);

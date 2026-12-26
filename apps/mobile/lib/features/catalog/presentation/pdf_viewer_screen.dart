@@ -175,7 +175,9 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
               overflow: TextOverflow.ellipsis,
             ),
             Text(
-              '${widget.args.topicTitle} • ${formatPdfFileSize(pdf.fileSizeBytes)}',
+              widget.args.fromRemediation
+                  ? 'Modul Perbaikan • ${widget.args.topicTitle} • ${formatPdfFileSize(pdf.fileSizeBytes)}'
+                  : '${widget.args.topicTitle} • ${formatPdfFileSize(pdf.fileSizeBytes)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(

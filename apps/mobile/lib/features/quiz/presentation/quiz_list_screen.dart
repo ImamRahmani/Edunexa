@@ -562,31 +562,38 @@ class _QuizHistoryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Kotak Skor Total
+              // Kotak Skor Total (min 64x64 + FittedBox agar skor 100 & font besar bebas overflow)
               Container(
-                width: 60,
-                height: 60,
+                constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
                   color: passed ? AppColors.successBg : AppColors.dangerBg,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
                 ),
                 alignment: Alignment.center,
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      '${item.totalScore}',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
-                        color: passed
-                            ? AppColors.successText
-                            : AppColors.dangerText,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${item.totalScore}',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                          color: passed
+                              ? AppColors.successText
+                              : AppColors.dangerText,
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       'Skor',
+                      maxLines: 1,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
