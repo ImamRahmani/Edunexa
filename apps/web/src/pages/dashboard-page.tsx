@@ -117,6 +117,7 @@ export function DashboardPage() {
         icon: FileQuestion,
         iconBg: 'bg-accent-pinkBg',
         iconColor: 'text-accent-pinkIcon',
+        to: '/questions',
       },
       {
         label: 'Live Class Mendatang',
@@ -276,6 +277,12 @@ export function DashboardPage() {
                 </Button>
                 <Button asChild variant="outline" size="pill">
                   <Link to="/catalog/materials">Kelola Video &amp; PDF</Link>
+                </Button>
+                <Button asChild variant="outline" size="pill">
+                  <Link to="/questions">Bank Soal</Link>
+                </Button>
+                <Button asChild variant="outline" size="pill">
+                  <Link to="/quiz-packages">Paket Latihan</Link>
                 </Button>
               </div>
             </CardContent>

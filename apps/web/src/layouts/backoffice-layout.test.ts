@@ -14,6 +14,8 @@ describe('Sidebar RBAC Isolation (BR-003 & AC-020)', () => {
     expect(readyPaths).toContain('/catalog/programs');
     expect(readyPaths).toContain('/catalog/topics');
     expect(readyPaths).toContain('/catalog/materials');
+    expect(readyPaths).toContain('/questions');
+    expect(readyPaths).toContain('/quiz-packages');
   });
 
   it('Tentor tidak pernah melihat Program & Mapel, Manajemen Murid, maupun Manajemen Tentor', () => {
@@ -32,6 +34,12 @@ describe('Sidebar RBAC Isolation (BR-003 & AC-020)', () => {
       '/quiz-packages',
       '/live-classes',
     ]);
-    expect(readyPaths).toEqual(['/', '/catalog/topics', '/catalog/materials']);
+    expect(readyPaths).toEqual([
+      '/',
+      '/catalog/topics',
+      '/catalog/materials',
+      '/questions',
+      '/quiz-packages',
+    ]);
   });
 });
