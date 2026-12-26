@@ -14,6 +14,11 @@ import '../features/catalog/presentation/catalog_topics_screen.dart';
 import '../features/catalog/presentation/pdf_viewer_screen.dart';
 import '../features/catalog/presentation/topic_materials_screen.dart';
 import '../features/catalog/presentation/video_player_screen.dart';
+import '../features/quiz/domain/quiz_models.dart';
+import '../features/quiz/presentation/quiz_detail_screen.dart';
+import '../features/quiz/presentation/quiz_list_screen.dart';
+import '../features/quiz/presentation/quiz_result_screen.dart';
+import '../features/quiz/presentation/quiz_taking_screen.dart';
 import '../features/shell/presentation/foundation_home_screen.dart';
 import '../features/shell/presentation/tab_placeholder_screen.dart';
 import 'app_shell.dart';
@@ -34,6 +39,9 @@ class AppRoutes {
   static const String videoPlayer = '/materials/videos/:videoId';
   static const String pdfViewer = '/materials/pdfs/:pdfId';
   static const String quizzes = '/quizzes';
+  static const String quizDetail = '/quizzes/:packageId';
+  static const String quizTaking = '/quizzes/:packageId/take';
+  static const String quizResult = '/quizzes/attempts/:attemptId/result';
   static const String liveClasses = '/live-classes';
 }
 
@@ -146,6 +154,41 @@ final routerProvider = Provider<GoRouter>((ref) {
           return const CatalogSubjectsScreen();
         },
       ),
+      GoRoute(
+        path: AppRoutes.quizResult,
+        name: 'quizResult',
+        builder: (context, state) {
+          final attemptId = state.pathParameters['attemptId'] ?? '';
+          final args = state.extra;
+          if (args is QuizResultRouteArgs) {
+            return QuizResultScreen(args: args);
+          }
+          return QuizResultScreen(
+            args: QuizResultRouteArgs(attemptId: attemptId),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.quizTaking,
+        name: 'quizTaking',
+        builder: (context, state) {
+          final packageId = state.pathParameters['packageId'] ?? '';
+          final args = state.extra;
+          if (args is QuizTakingRouteArgs) {
+            return QuizTakingScreen(args: args);
+          }
+          return QuizTakingScreen(
+            args: QuizTakingRouteArgs(packageId: packageId),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.quizDetail,
+        name: 'quizDetail',
+        builder: (context, state) => QuizDetailScreen(
+          packageId: state.pathParameters['packageId'] ?? '',
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -174,12 +217,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.quizzes,
                 name: 'quizzes',
-                builder: (context, state) => const TabPlaceholderScreen(
-                  title: 'Paket Latihan & Riwayat',
-                  description:
-                      'Latihan soal, penyimpanan progres otomatis, dan Smart Remediation akan dibangun pada Milestone 4 (TASK-016 & TASK-017).',
-                  icon: Icons.assignment_rounded,
-                ),
+                builder: (context, state) => const QuizListScreen(),
               ),
             ],
           ),
