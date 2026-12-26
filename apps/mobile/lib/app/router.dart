@@ -8,6 +8,12 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
+import '../features/catalog/domain/catalog_models.dart';
+import '../features/catalog/presentation/catalog_subjects_screen.dart';
+import '../features/catalog/presentation/catalog_topics_screen.dart';
+import '../features/catalog/presentation/pdf_viewer_screen.dart';
+import '../features/catalog/presentation/topic_materials_screen.dart';
+import '../features/catalog/presentation/video_player_screen.dart';
 import '../features/shell/presentation/foundation_home_screen.dart';
 import '../features/shell/presentation/tab_placeholder_screen.dart';
 import 'app_shell.dart';
@@ -23,6 +29,10 @@ class AppRoutes {
 
   static const String home = '/';
   static const String materials = '/materials';
+  static const String subjectTopics = '/materials/subjects/:subjectId/topics';
+  static const String topicMaterials = '/materials/topics/:topicId';
+  static const String videoPlayer = '/materials/videos/:videoId';
+  static const String pdfViewer = '/materials/pdfs/:pdfId';
   static const String quizzes = '/quizzes';
   static const String liveClasses = '/live-classes';
 }
@@ -98,6 +108,44 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'profile',
         builder: (context, state) => const ProfileScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.subjectTopics,
+        name: 'subjectTopics',
+        builder: (context, state) => CatalogTopicsScreen(
+          subjectId: state.pathParameters['subjectId'] ?? '',
+          initialSubjectName: state.extra is String ? state.extra as String : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.topicMaterials,
+        name: 'topicMaterials',
+        builder: (context, state) => TopicMaterialsScreen(
+          topicId: state.pathParameters['topicId'] ?? '',
+          initialTopicTitle: state.extra is String ? state.extra as String : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.videoPlayer,
+        name: 'videoPlayer',
+        builder: (context, state) {
+          final args = state.extra;
+          if (args is VideoPlayerRouteArgs) {
+            return VideoPlayerScreen(args: args);
+          }
+          return const CatalogSubjectsScreen();
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.pdfViewer,
+        name: 'pdfViewer',
+        builder: (context, state) {
+          final args = state.extra;
+          if (args is PdfViewerRouteArgs) {
+            return PdfViewerScreen(args: args);
+          }
+          return const CatalogSubjectsScreen();
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -117,12 +165,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.materials,
                 name: 'materials',
-                builder: (context, state) => const TabPlaceholderScreen(
-                  title: 'Materi Belajar',
-                  description:
-                      'Katalog 4 tingkat (Video YouTube & Modul PDF) akan dibangun pada Milestone 3 (TASK-012).',
-                  icon: Icons.menu_book_rounded,
-                ),
+                builder: (context, state) => const CatalogSubjectsScreen(),
               ),
             ],
           ),
