@@ -13,6 +13,22 @@ import '../../auth/presentation/auth_controller.dart';
 import '../data/quiz_repository.dart';
 import '../domain/quiz_models.dart';
 
+/// Provider koordinasi tab aktif pada MOB-10 (`0` = Paket Latihan, `1` = Riwayat Latihan)
+/// agar pintasan `Riwayat` dari Beranda MOB-04 langsung membuka tab Riwayat.
+class QuizListTargetTabNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void selectTab(int index) {
+    state = index.clamp(0, 1);
+  }
+}
+
+final quizListTargetTabProvider =
+    NotifierProvider<QuizListTargetTabNotifier, int>(
+  QuizListTargetTabNotifier.new,
+);
+
 /// MOB-10 — Daftar Paket Latihan & Riwayat Latihan (FR-008, FR-011, FR-013, AC-008).
 class QuizListScreen extends ConsumerStatefulWidget {
   const QuizListScreen({super.key});
@@ -21,7 +37,9 @@ class QuizListScreen extends ConsumerStatefulWidget {
   ConsumerState<QuizListScreen> createState() => _QuizListScreenState();
 }
 
-class _QuizListScreenState extends ConsumerState<QuizListScreen> {
+class _QuizListScreenState extends ConsumerState<QuizListScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
   bool _loadingPackages = true;
   String? _packagesError;
   List<StudentQuizListItem> _quizzes = const [];
@@ -34,8 +52,20 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen> {
   @override
   void initState() {
     super.initState();
+    final initialIndex = ref.read(quizListTargetTabProvider).clamp(0, 1);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: initialIndex,
+    );
     _loadPackages();
     _loadHistory();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPackages({String? programId}) async {
@@ -127,32 +157,41 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen> {
     final activePrograms =
         ref.watch(authControllerProvider).user?.activePrograms ?? const [];
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        appBar: AppBar(
-          title: const Text('Latihan Soal'),
-          centerTitle: false,
-          bottom: const TabBar(
-            labelColor: AppColors.primary500,
-            unselectedLabelColor: AppColors.textSecondary,
-            indicatorColor: AppColors.primary500,
-            indicatorWeight: 2.5,
-            labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            tabs: [
-              Tab(text: 'Paket Latihan'),
-              Tab(text: 'Riwayat Latihan'),
-            ],
-          ),
+    ref.listen<int>(quizListTargetTabProvider, (_, nextTab) {
+      final safeTab = nextTab.clamp(0, 1);
+      if (_tabController.index != safeTab) {
+        _tabController.animateTo(safeTab);
+      }
+      if (safeTab == 1) {
+        _loadHistory();
+      }
+    });
+
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      appBar: AppBar(
+        title: const Text('Latihan Soal'),
+        centerTitle: false,
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: AppColors.primary500,
+          unselectedLabelColor: AppColors.textSecondary,
+          indicatorColor: AppColors.primary500,
+          indicatorWeight: 2.5,
+          labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          tabs: const [
+            Tab(text: 'Paket Latihan'),
+            Tab(text: 'Riwayat Latihan'),
+          ],
         ),
-        body: SafeArea(
-          child: TabBarView(
-            children: [
-              _buildPackagesTab(context, activePrograms),
-              _buildHistoryTab(context),
-            ],
-          ),
+      ),
+      body: SafeArea(
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildPackagesTab(context, activePrograms),
+            _buildHistoryTab(context),
+          ],
         ),
       ),
     );

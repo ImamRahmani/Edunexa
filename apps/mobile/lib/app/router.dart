@@ -14,14 +14,14 @@ import '../features/catalog/presentation/catalog_topics_screen.dart';
 import '../features/catalog/presentation/pdf_viewer_screen.dart';
 import '../features/catalog/presentation/topic_materials_screen.dart';
 import '../features/catalog/presentation/video_player_screen.dart';
+import '../features/home/presentation/student_home_screen.dart';
+import '../features/live_class/presentation/live_class_list_screen.dart';
 import '../features/quiz/domain/quiz_models.dart';
 import '../features/quiz/presentation/quiz_detail_screen.dart';
 import '../features/quiz/presentation/quiz_list_screen.dart';
 import '../features/quiz/presentation/quiz_result_screen.dart';
 import '../features/quiz/presentation/quiz_review_screen.dart';
 import '../features/quiz/presentation/quiz_taking_screen.dart';
-import '../features/shell/presentation/foundation_home_screen.dart';
-import '../features/shell/presentation/tab_placeholder_screen.dart';
 import 'app_shell.dart';
 
 class AppRoutes {
@@ -215,7 +215,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 name: 'home',
-                builder: (context, state) => const FoundationHomeScreen(),
+                builder: (context, state) => const StudentHomeScreen(),
               ),
             ],
           ),
@@ -242,12 +242,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.liveClasses,
                 name: 'live-classes',
-                builder: (context, state) => const TabPlaceholderScreen(
-                  title: 'Jadwal Live Class (WITA)',
-                  description:
-                      'Daftar kelas Zoom WITA dengan tombol aktif H-15 menit akan dibangun pada Milestone 5 (TASK-020).',
-                  icon: Icons.videocam_rounded,
-                ),
+                builder: (context, state) => const LiveClassListScreen(),
               ),
             ],
           ),

@@ -3,6 +3,8 @@ import 'package:edunexa_mobile/core/network/api_exception.dart';
 import 'package:edunexa_mobile/features/auth/data/auth_repository.dart';
 import 'package:edunexa_mobile/features/auth/data/auth_storage.dart';
 import 'package:edunexa_mobile/features/auth/domain/auth_models.dart';
+import 'package:edunexa_mobile/features/live_class/data/live_class_repository.dart';
+import 'package:edunexa_mobile/features/live_class/domain/live_class_models.dart';
 import 'package:edunexa_mobile/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,6 +135,33 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+}
+
+class _DefaultHomeFakeLiveClassRepository implements LiveClassRepository {
+  @override
+  Future<StudentHomeSummary> getHomeSummary() async {
+    return const StudentHomeSummary(
+      serverTimeWita: '2026-12-26T18:00:00.000+08:00',
+      witaDate: '2026-12-26',
+      studentName: 'Budi Santoso',
+      activePrograms: [
+        FakeAuthRepository.programSma,
+        FakeAuthRepository.programIelts,
+      ],
+      heroPriority: HomeHeroPriority.defaultHero,
+      latestQuizPackages: [],
+    );
+  }
+
+  @override
+  Future<StudentLiveClassListResponse> listLiveClasses({String? programId}) async {
+    return const StudentLiveClassListResponse(
+      serverTimeWita: '2026-12-26T18:00:00.000+08:00',
+      witaDate: '2026-12-26',
+      upcoming: [],
+      archived: [],
+    );
+  }
 }
 
 void main() {
@@ -297,6 +326,9 @@ void main() {
         overrides: [
           authStorageProvider.overrideWithValue(storage),
           authRepositoryProvider.overrideWithValue(repo),
+          liveClassRepositoryProvider.overrideWithValue(
+            _DefaultHomeFakeLiveClassRepository(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -321,7 +353,7 @@ void main() {
       expect(find.text('IELTS'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
 
-      final ctaSize = tester.getSize(find.widgetWithText(ElevatedButton, 'Buka Materi'));
+      final ctaSize = tester.getSize(find.byKey(const Key('hero_open_materials_button')));
       expect(ctaSize.height, greaterThanOrEqualTo(48));
 
       // Buka Profil Murid (MOB-16) lewat avatar kanan atas
