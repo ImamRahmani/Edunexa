@@ -172,11 +172,34 @@ export class MediaService {
       });
 
       if (!accessibleQuestion) {
-        throw new ForbiddenException({
-          errorCode: 'MEDIA_FORBIDDEN',
-          message: 'Anda tidak memiliki akses ke gambar ini.',
-          fieldErrors: {},
+        // ADR-003 & AUD-M3-003: Fallback ke snapshot riwayat SUBMITTED milik murid
+        // agar gambar soal/pembahasan lama tetap dapat diakses meski gambar soal diperbarui.
+        const submittedAttempts = await this.prisma.quizAttempt.findMany({
+          where: {
+            userId: actor.id,
+            status: 'SUBMITTED',
+          },
+          select: { resultSnapshotJson: true },
         });
+
+        const allowedBySnapshot = submittedAttempts.some((att) => {
+          const snapshot = att.resultSnapshotJson as {
+            items?: Array<{ questionImageKey?: string | null; explanationImageKey?: string | null }>;
+          } | null;
+          return Boolean(
+            snapshot?.items?.some(
+              (item) => item.questionImageKey === safeKey || item.explanationImageKey === safeKey,
+            ),
+          );
+        });
+
+        if (!allowedBySnapshot) {
+          throw new ForbiddenException({
+            errorCode: 'MEDIA_FORBIDDEN',
+            message: 'Anda tidak memiliki akses ke gambar ini.',
+            fieldErrors: {},
+          });
+        }
       }
     }
 
