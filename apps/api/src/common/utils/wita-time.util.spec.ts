@@ -1,9 +1,14 @@
 import {
+  formatWitaDateDisplay,
   formatWitaDisplay,
   formatWitaIso,
+  formatWitaScheduleDisplay,
+  formatWitaTimeRange,
   getWitaDayBoundsUtc,
+  parseWitaDateTimeToUtc,
   toWitaDateObject,
   toWitaDateString,
+  toWitaTimeString,
 } from './wita-time.util';
 
 describe('wita-time.util', () => {
@@ -46,5 +51,25 @@ describe('wita-time.util', () => {
 
   it('memformat tampilan waktu Bahasa Indonesia dengan label WITA', () => {
     expect(formatWitaDisplay(new Date('2026-12-25T11:00:00.000Z'))).toBe('25 Des 2026, 19:00 WITA');
+  });
+
+  it('mengonversi tanggal & jam WITA menjadi Date UTC dan memformat rentang WITA secara tepat', () => {
+    const startUtc = parseWitaDateTimeToUtc('2026-12-26', '19:00');
+    const endUtc = parseWitaDateTimeToUtc('2026-12-26', '20:00');
+
+    expect(startUtc.toISOString()).toBe('2026-12-26T11:00:00.000Z');
+    expect(endUtc.toISOString()).toBe('2026-12-26T12:00:00.000Z');
+    expect(toWitaTimeString(startUtc)).toBe('19:00');
+    expect(formatWitaDateDisplay(startUtc)).toBe('26 Des 2026');
+    expect(formatWitaTimeRange(startUtc, endUtc)).toBe('19:00–20:00 WITA');
+    expect(formatWitaScheduleDisplay(startUtc, endUtc)).toBe('26 Des 2026, 19:00–20:00 WITA');
+
+    // Uji tanggal yang melintasi tengah malam UTC (01:00 WITA = 17:00 UTC hari sebelumnya)
+    const earlyMorningUtc = parseWitaDateTimeToUtc('2026-12-26', '01:00');
+    expect(earlyMorningUtc.toISOString()).toBe('2026-12-25T17:00:00.000Z');
+
+    // Tolak format/tanggal tidak valid
+    expect(() => parseWitaDateTimeToUtc('2026-02-30', '19:00')).toThrow();
+    expect(() => parseWitaDateTimeToUtc('2026-12-26', '25:00')).toThrow();
   });
 });

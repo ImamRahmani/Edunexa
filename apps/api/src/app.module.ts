@@ -8,6 +8,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { StorageModule } from './common/storage/storage.module';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
+import { LiveClassModule } from './live-class/live-class.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QuizModule } from './quiz/quiz.module';
 import { UsersModule } from './users/users.module';
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     CatalogModule,
     QuizModule,
+    LiveClassModule,
     HealthModule,
   ],
   providers: [

@@ -9,6 +9,7 @@ export const WITA_OFFSET_MS = WITA_OFFSET_HOURS * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DATE_STRING_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_STRING_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -108,4 +109,85 @@ export function formatWitaDisplay(utcDate: Date): string {
   const hh = pad2(shifted.getUTCHours());
   const mm = pad2(shifted.getUTCMinutes());
   return `${day} ${month} ${year}, ${hh}:${mm} WITA`;
+}
+
+/**
+ * Mengonversi tanggal (`YYYY-MM-DD`) dan jam (`HH:mm`) dalam zona waktu WITA (UTC+8)
+ * menjadi objek Date UTC untuk disimpan ke MySQL.
+ */
+export function parseWitaDateTimeToUtc(witaDateStr: string, witaTimeStr: string): Date {
+  const dateMatch = DATE_STRING_REGEX.exec(witaDateStr.trim());
+  if (!dateMatch) {
+    throw new Error(`Format tanggal WITA harus YYYY-MM-DD (diterima: "${witaDateStr}").`);
+  }
+
+  const timeMatch = TIME_STRING_REGEX.exec(witaTimeStr.trim());
+  if (!timeMatch) {
+    throw new Error(`Format jam WITA harus HH:mm (diterima: "${witaTimeStr}").`);
+  }
+
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+
+  const checkDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    checkDate.getUTCFullYear() !== year ||
+    checkDate.getUTCMonth() !== month - 1 ||
+    checkDate.getUTCDate() !== day
+  ) {
+    throw new Error(`Tanggal WITA tidak valid: "${witaDateStr}".`);
+  }
+
+  const witaAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  return new Date(witaAsUtcMs - WITA_OFFSET_MS);
+}
+
+/**
+ * Mengembalikan jam WITA dalam format `HH:mm`.
+ */
+export function toWitaTimeString(utcDate: Date): string {
+  assertValidDate(utcDate, 'utcDate');
+  const shifted = new Date(utcDate.getTime() + WITA_OFFSET_MS);
+  return `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}`;
+}
+
+/**
+ * Mengembalikan tanggal tampilan Bahasa Indonesia dalam WITA.
+ * Contoh: `26 Des 2026`
+ */
+export function formatWitaDateDisplay(utcDate: Date): string {
+  assertValidDate(utcDate, 'utcDate');
+  const shifted = new Date(utcDate.getTime() + WITA_OFFSET_MS);
+  const day = pad2(shifted.getUTCDate());
+  const month = BULAN_ID[shifted.getUTCMonth()];
+  const year = shifted.getUTCFullYear();
+  return `${day} ${month} ${year}`;
+}
+
+/**
+ * Mengembalikan rentang jam WITA.
+ * Contoh: `19:00–20:00 WITA`
+ */
+export function formatWitaTimeRange(startUtc: Date, endUtc: Date): string {
+  assertValidDate(startUtc, 'startUtc');
+  assertValidDate(endUtc, 'endUtc');
+  return `${toWitaTimeString(startUtc)}–${toWitaTimeString(endUtc)} WITA`;
+}
+
+/**
+ * Mengembalikan jadwal lengkap tanggal & jam dalam WITA.
+ * Contoh: `26 Des 2026, 19:00–20:00 WITA`
+ */
+export function formatWitaScheduleDisplay(startUtc: Date, endUtc: Date): string {
+  assertValidDate(startUtc, 'startUtc');
+  assertValidDate(endUtc, 'endUtc');
+  const startDateStr = toWitaDateString(startUtc);
+  const endDateStr = toWitaDateString(endUtc);
+  if (startDateStr === endDateStr) {
+    return `${formatWitaDateDisplay(startUtc)}, ${formatWitaTimeRange(startUtc, endUtc)}`;
+  }
+  return `${formatWitaDisplay(startUtc)} – ${formatWitaDisplay(endUtc)}`;
 }
