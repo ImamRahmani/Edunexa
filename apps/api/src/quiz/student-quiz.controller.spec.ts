@@ -990,4 +990,27 @@ describe('Student Quiz Session Engine & Smart Remediation HTTP Integration (TASK
     expect(sub2.body.result.appreciationMessage).toBe(ALL_TOPICS_PASSED_MESSAGE);
     expect(sub2.body.result.remediation).toEqual([]);
   });
+
+  it('AUD-M4A-001: double-tap konkuren POST /start hanya membuat tepat 1 sesi IN_PROGRESS', async () => {
+    const [res1, res2] = await Promise.all([
+      request(app.getHttpServer())
+        .post('/api/v1/student/quizzes/pkg-ielts-fallback/start')
+        .set('Authorization', `Bearer ${student1Token}`),
+      request(app.getHttpServer())
+        .post('/api/v1/student/quizzes/pkg-ielts-fallback/start')
+        .set('Authorization', `Bearer ${student1Token}`),
+    ]);
+
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    expect(res1.body.attempt.id).toBe(res2.body.attempt.id);
+    expect([res1.body.resumed, res2.body.resumed].sort()).toEqual([false, true]);
+    const inProgressCount = attempts.filter(
+      (a) =>
+        a.userId === 'student-1' &&
+        a.packageId === 'pkg-ielts-fallback' &&
+        a.status === AttemptStatus.IN_PROGRESS,
+    ).length;
+    expect(inProgressCount).toBe(1);
+  });
 });

@@ -80,7 +80,33 @@ type ActivePackageWithQuestions = Prisma.QuizPackageGetPayload<{
 
 @Injectable()
 export class StudentQuizService {
+  /**
+   * AUD-M4A-001: Mutex per `(userId, packageId)` untuk mencegah race condition double-tap
+   * pada `POST /student/quizzes/:id/start` menciptakan 2 baris `IN_PROGRESS` paralel.
+   */
+  private readonly startMutexMap = new Map<string, Promise<void>>();
+
   constructor(private readonly prisma: PrismaService) {}
+
+  private async withStartLock<T>(lockKey: string, task: () => Promise<T>): Promise<T> {
+    const previous = this.startMutexMap.get(lockKey) ?? Promise.resolve();
+    let releaseCurrent!: () => void;
+    const current = new Promise<void>((resolve) => {
+      releaseCurrent = resolve;
+    });
+    const chained = previous.then(() => current);
+    this.startMutexMap.set(lockKey, chained);
+
+    await previous;
+    try {
+      return await task();
+    } finally {
+      releaseCurrent();
+      if (this.startMutexMap.get(lockKey) === chained) {
+        this.startMutexMap.delete(lockKey);
+      }
+    }
+  }
 
   private async getActiveProgramIds(userId: string): Promise<string[]> {
     const memberships = await this.prisma.studentProgram.findMany({
@@ -750,51 +776,107 @@ export class StudentQuizService {
    * - Jangan pernah membocorkan kunci jawaban & pembahasan pada soal aktif!
    */
   async startOrResumeQuiz(packageId: string, actor: AuthenticatedUser) {
-    const nowUtc = new Date();
-    const activeProgramIds = await this.getActiveProgramIds(actor.id);
+    return this.withStartLock(`${actor.id}:${packageId}`, async () => {
+      const nowUtc = new Date();
+      const activeProgramIds = await this.getActiveProgramIds(actor.id);
 
-    const pkg = await this.prisma.quizPackage.findFirst({
-      where: { id: packageId, deletedAt: null },
-      include: ACTIVE_PACKAGE_INCLUDE,
-    });
-
-    if (!pkg || pkg.status !== ContentStatus.PUBLISHED || pkg.questions.length === 0) {
-      throw new NotFoundException({
-        errorCode: 'QUIZ_PACKAGE_NOT_FOUND',
-        message: 'Paket latihan tidak ditemukan atau belum diterbitkan.',
-        fieldErrors: {},
+      const pkg = await this.prisma.quizPackage.findFirst({
+        where: { id: packageId, deletedAt: null },
+        include: ACTIVE_PACKAGE_INCLUDE,
       });
-    }
 
-    if (!activeProgramIds.includes(pkg.programId)) {
-      throw new ForbiddenException({
-        errorCode: 'PROGRAM_ACCESS_DENIED',
-        message: 'Paket latihan ini berada di luar program aktif Anda.',
-        fieldErrors: {},
+      if (!pkg || pkg.status !== ContentStatus.PUBLISHED || pkg.questions.length === 0) {
+        throw new NotFoundException({
+          errorCode: 'QUIZ_PACKAGE_NOT_FOUND',
+          message: 'Paket latihan tidak ditemukan atau belum diterbitkan.',
+          fieldErrors: {},
+        });
+      }
+
+      if (!activeProgramIds.includes(pkg.programId)) {
+        throw new ForbiddenException({
+          errorCode: 'PROGRAM_ACCESS_DENIED',
+          message: 'Paket latihan ini berada di luar program aktif Anda.',
+          fieldErrors: {},
+        });
+      }
+
+      // AUD-M4A-001: Serialisasi di level DB transaction (plus row lock `FOR UPDATE` pada MySQL)
+      // untuk memastikan pengecekan IN_PROGRESS + cek kuota + create bersifat atomik.
+      const todayWitaObj = toWitaDateObject(nowUtc);
+      const txResult = await this.prisma.$transaction(async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === 'function') {
+          await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR UPDATE`;
+        }
+
+        const existingInProgress = await tx.quizAttempt.findFirst({
+          where: {
+            userId: actor.id,
+            packageId: pkg.id,
+            status: AttemptStatus.IN_PROGRESS,
+          },
+          include: {
+            answers: true,
+          },
+        });
+
+        if (existingInProgress) {
+          if (
+            existingInProgress.expiresAt &&
+            nowUtc.getTime() > existingInProgress.expiresAt.getTime()
+          ) {
+            return {
+              kind: 'EXPIRED' as const,
+              attemptId: existingInProgress.id,
+            };
+          }
+
+          return {
+            kind: 'RESUMED' as const,
+            attempt: existingInProgress,
+          };
+        }
+
+        // Sesi baru -> wajib cek kuota 3x/hari WITA di dalam transaksi terkunci
+        const usedQuotaToday = await tx.quizAttempt.count({
+          where: {
+            userId: actor.id,
+            packageId: pkg.id,
+            status: AttemptStatus.SUBMITTED,
+            witaDate: todayWitaObj,
+          },
+        });
+
+        if (usedQuotaToday >= DAILY_QUIZ_QUOTA_LIMIT) {
+          throw new BadRequestException({
+            errorCode: 'DAILY_QUOTA_EXCEEDED',
+            message: 'Batas 3 percobaan hari ini telah tercapai. Reset pukul 00:00 WITA.',
+            fieldErrors: {},
+          });
+        }
+
+        const expiresAt = pkg.durationMinutes
+          ? new Date(nowUtc.getTime() + pkg.durationMinutes * 60 * 1000)
+          : null;
+
+        const created = await tx.quizAttempt.create({
+          data: {
+            userId: actor.id,
+            packageId: pkg.id,
+            status: AttemptStatus.IN_PROGRESS,
+            startedAt: nowUtc,
+            expiresAt,
+          },
+        });
+
+        return {
+          kind: 'CREATED' as const,
+          attempt: created,
+        };
       });
-    }
 
-    const existingInProgress = await this.prisma.quizAttempt.findFirst({
-      where: {
-        userId: actor.id,
-        packageId: pkg.id,
-        status: AttemptStatus.IN_PROGRESS,
-      },
-      include: {
-        answers: true,
-      },
-    });
-
-    if (existingInProgress) {
-      if (
-        existingInProgress.expiresAt &&
-        nowUtc.getTime() > existingInProgress.expiresAt.getTime()
-      ) {
-        const finalized = await this.finalizeAttemptInTransaction(
-          existingInProgress.id,
-          true,
-          nowUtc,
-        );
+      if (txResult.kind === 'EXPIRED') {
+        const finalized = await this.finalizeAttemptInTransaction(txResult.attemptId, true, nowUtc);
         const result = await this.buildResultPayload(finalized, nowUtc);
         return {
           status: 'AUTO_SUBMITTED' as const,
@@ -805,73 +887,51 @@ export class StudentQuizService {
         };
       }
 
-      const savedAnswers: Record<string, string | null> = {};
-      for (const ans of existingInProgress.answers) {
-        savedAnswers[ans.questionId] = ans.selectedOption;
+      if (txResult.kind === 'RESUMED') {
+        const savedAnswers: Record<string, string | null> = {};
+        for (const ans of txResult.attempt.answers) {
+          savedAnswers[ans.questionId] = ans.selectedOption;
+        }
+
+        return {
+          status: 'IN_PROGRESS' as const,
+          resumed: true,
+          autoSubmitted: false,
+          attempt: {
+            id: txResult.attempt.id,
+            packageId: pkg.id,
+            packageTitle: pkg.title,
+            programName: pkg.program.name,
+            durationMinutes: pkg.durationMinutes,
+            startedAt: txResult.attempt.startedAt,
+            expiresAt: txResult.attempt.expiresAt,
+            remainingSeconds: this.computeRemainingSeconds(txResult.attempt.expiresAt, nowUtc),
+            serverTimeWita: formatWitaIso(nowUtc),
+          },
+          questions: this.serializeQuestionsForTaking(pkg),
+          savedAnswers,
+        };
       }
 
       return {
         status: 'IN_PROGRESS' as const,
-        resumed: true,
+        resumed: false,
         autoSubmitted: false,
         attempt: {
-          id: existingInProgress.id,
+          id: txResult.attempt.id,
           packageId: pkg.id,
           packageTitle: pkg.title,
           programName: pkg.program.name,
           durationMinutes: pkg.durationMinutes,
-          startedAt: existingInProgress.startedAt,
-          expiresAt: existingInProgress.expiresAt,
-          remainingSeconds: this.computeRemainingSeconds(existingInProgress.expiresAt, nowUtc),
+          startedAt: txResult.attempt.startedAt,
+          expiresAt: txResult.attempt.expiresAt,
+          remainingSeconds: this.computeRemainingSeconds(txResult.attempt.expiresAt, nowUtc),
           serverTimeWita: formatWitaIso(nowUtc),
         },
         questions: this.serializeQuestionsForTaking(pkg),
-        savedAnswers,
+        savedAnswers: {},
       };
-    }
-
-    // Sesi baru -> wajib cek kuota 3x/hari WITA
-    const quota = await this.getQuotaStatusToday(actor.id, pkg.id, nowUtc);
-    if (quota.remainingQuotaToday <= 0) {
-      throw new BadRequestException({
-        errorCode: 'DAILY_QUOTA_EXCEEDED',
-        message: 'Batas 3 percobaan hari ini telah tercapai. Reset pukul 00:00 WITA.',
-        fieldErrors: {},
-      });
-    }
-
-    const expiresAt = pkg.durationMinutes
-      ? new Date(nowUtc.getTime() + pkg.durationMinutes * 60 * 1000)
-      : null;
-
-    const created = await this.prisma.quizAttempt.create({
-      data: {
-        userId: actor.id,
-        packageId: pkg.id,
-        status: AttemptStatus.IN_PROGRESS,
-        startedAt: nowUtc,
-        expiresAt,
-      },
     });
-
-    return {
-      status: 'IN_PROGRESS' as const,
-      resumed: false,
-      autoSubmitted: false,
-      attempt: {
-        id: created.id,
-        packageId: pkg.id,
-        packageTitle: pkg.title,
-        programName: pkg.program.name,
-        durationMinutes: pkg.durationMinutes,
-        startedAt: created.startedAt,
-        expiresAt: created.expiresAt,
-        remainingSeconds: this.computeRemainingSeconds(created.expiresAt, nowUtc),
-        serverTimeWita: formatWitaIso(nowUtc),
-      },
-      questions: this.serializeQuestionsForTaking(pkg),
-      savedAnswers: {},
-    };
   }
 
   private serializeQuestionsForTaking(pkg: ActivePackageWithQuestions) {
