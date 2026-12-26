@@ -15,7 +15,9 @@
     "prisma:validate": "prisma validate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
-    "prisma:seed": "prisma db seed"
+    "prisma:seed": "prisma db seed",
+    "prisma:seed:sample": "tsx src/scripts/seed-sample.ts",
+    "seed:sample:prod": "node dist/scripts/seed-sample.js"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
