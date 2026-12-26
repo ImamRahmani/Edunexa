@@ -16,10 +16,13 @@ build/
 # Android / Gradle / Flutter
 .gradle/
 local.properties
+key.properties
+apps/mobile/android/key.properties
 *.apk
 *.aab
 *.keystore
 *.jks
+backups/
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
