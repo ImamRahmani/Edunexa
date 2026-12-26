@@ -8,14 +8,17 @@
 #   4. Retensi otomatis 14 hari (menghapus arsip > 14 hari)
 #
 # Contoh cron (host TZ=Asia/Makassar):
-#   0 2 * * * /opt/edunexa/app/infra/scripts/backup-edunexa.sh >> /var/log/edunexa-backup.log 2>&1
+#   - Bulanan (tanggal 1 setiap bulan pukul 02:00 WITA, retensi 90 hari / ~3 bulan):
+#     0 2 1 * * APP_DIR=/opt/edunexa/app RETENTION_DAYS=90 /opt/edunexa/app/infra/scripts/backup-edunexa.sh >> /var/log/edunexa-backup.log 2>&1
+#   - Harian (pukul 02:00 WITA, retensi 14 hari):
+#     0 2 * * * APP_DIR=/opt/edunexa/app RETENTION_DAYS=14 /opt/edunexa/app/infra/scripts/backup-edunexa.sh >> /var/log/edunexa-backup.log 2>&1
 # ==============================================================================
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 BACKUP_ROOT="${BACKUP_ROOT:-/opt/edunexa/backups}"
 COMPOSE_FILE="${COMPOSE_FILE:-${APP_DIR}/docker-compose.prod.yml}"
-RETENTION_DAYS="${RETENTION_DAYS:-14}"
+RETENTION_DAYS="${RETENTION_DAYS:-90}"
 TIMESTAMP="$(TZ='Asia/Makassar' date '+%Y%m%d_%H%M%S_WITA')"
 RUN_DIR="${BACKUP_ROOT}/${TIMESTAMP}"
 
