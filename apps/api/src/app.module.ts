@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { NatSafeThrottlerGuard } from './auth/rate-limit/nat-safe-throttler.guard';
+import { CatalogModule } from './catalog/catalog.module';
 import { StorageModule } from './common/storage/storage.module';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     StorageModule,
     AuthModule,
     UsersModule,
+    CatalogModule,
     HealthModule,
   ],
   providers: [
