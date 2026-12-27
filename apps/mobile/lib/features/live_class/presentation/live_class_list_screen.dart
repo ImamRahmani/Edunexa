@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -14,6 +15,7 @@ import '../data/live_class_repository.dart';
 import '../domain/live_class_models.dart';
 
 /// MOB-15 — Jadwal Live Class Zoom berbasis WITA (FR-018, FR-019, AC-018, AC-019).
+/// Mengadaptasi gaya Layar 7 "Live Classes" EduLearn: kartu sorotan bersih + avatar pengajar tanpa kotak berlapis.
 class LiveClassListScreen extends ConsumerStatefulWidget {
   const LiveClassListScreen({super.key});
 
@@ -93,7 +95,7 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tautan Zoom tidak valid. Gunakan Meeting ID & Passcode untuk bergabung.'),
+          content: Text('Tautan Zoom tidak valid. Gunakan Meeting ID & Passcode.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -106,7 +108,7 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Tidak dapat membuka aplikasi Zoom. Silakan salin Meeting ID & Passcode.',
+              'Tidak dapat membuka Zoom. Salin Meeting ID & Passcode.',
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -117,7 +119,7 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Gagal membuka tautan Zoom. Silakan salin Meeting ID & Passcode.',
+            'Gagal membuka tautan Zoom. Salin Meeting ID & Passcode.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -138,11 +140,6 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
           title: const Text('Live Class (WITA)'),
           centerTitle: false,
           bottom: const TabBar(
-            labelColor: AppColors.primary500,
-            unselectedLabelColor: AppColors.textSecondary,
-            indicatorColor: AppColors.primary500,
-            indicatorWeight: 2.5,
-            labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             tabs: [
               Tab(text: 'Akan Datang / Live'),
               Tab(text: 'Selesai / Arsip'),
@@ -177,8 +174,6 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
     required List<ProgramItem> activePrograms,
     required bool isArchivedTab,
   }) {
-    final textTheme = Theme.of(context).textTheme;
-
     return RefreshIndicator(
       color: AppColors.primary500,
       onRefresh: () => _loadLiveClasses(programId: _selectedProgramId),
@@ -190,53 +185,41 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
+                  14,
                   AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.sm,
+                  10,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Filter Program Aktif',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      height: AppSpacing.minTouchTarget,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: activePrograms.length > 1
-                            ? activePrograms.length + 1
-                            : activePrograms.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(width: AppSpacing.sm),
-                        itemBuilder: (context, index) {
-                          if (activePrograms.length > 1 && index == 0) {
-                            return _LiveClassProgramChip(
-                              label: 'Semua',
-                              selected: _selectedProgramId == null,
-                              onTap: () => _onSelectProgram(null),
-                            );
-                          }
-                          final program = activePrograms[
-                              activePrograms.length > 1 ? index - 1 : index];
-                          final isSelected = activePrograms.length == 1
-                              ? true
-                              : _selectedProgramId == program.id;
-                          return _LiveClassProgramChip(
-                            label: program.name,
-                            selected: isSelected,
-                            onTap: activePrograms.length == 1
-                                ? null
-                                : () => _onSelectProgram(program.id),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
+                child: SizedBox(
+                  height: AppSpacing.minTouchTarget,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: activePrograms.length > 1
+                        ? activePrograms.length + 1
+                        : activePrograms.length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(width: AppSpacing.sm),
+                    itemBuilder: (context, index) {
+                      if (activePrograms.length > 1 && index == 0) {
+                        return ProgramFilterPill(
+                          label: 'Semua',
+                          selected: _selectedProgramId == null,
+                          onTap: () => _onSelectProgram(null),
+                        );
+                      }
+                      final program = activePrograms[
+                          activePrograms.length > 1 ? index - 1 : index];
+                      final isSelected = activePrograms.length == 1
+                          ? true
+                          : _selectedProgramId == program.id;
+                      return ProgramFilterPill(
+                        label: program.name,
+                        selected: isSelected,
+                        onTap: activePrograms.length == 1
+                            ? null
+                            : () => _onSelectProgram(program.id),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -245,50 +228,63 @@ class _LiveClassListScreenState extends ConsumerState<LiveClassListScreen> {
               padding: const EdgeInsets.all(AppSpacing.md),
               sliver: SliverList.separated(
                 itemCount: 3,
-                separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-                itemBuilder: (_, __) => const SkeletonCard(lines: 4),
+                separatorBuilder: (_, __) => const SizedBox(height: 14),
+                itemBuilder: (_, __) => const SkeletonCard(lines: 3),
               ),
             )
           else if (_error != null)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: ErrorState(
-                title: 'Gagal Memuat Jadwal',
-                message: _error!,
-                onRetry: () => _loadLiveClasses(programId: _selectedProgramId),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Center(
+                  child: ErrorState(
+                    title: 'Gagal Memuat Jadwal',
+                    message: _error!,
+                    onRetry: () => _loadLiveClasses(programId: _selectedProgramId),
+                  ),
+                ),
               ),
             )
           else if (items.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: EmptyState(
-                icon: Icons.videocam_off_rounded,
-                title: isArchivedTab
-                    ? 'Belum Ada Jadwal Arsip'
-                    : 'Belum Ada Jadwal Mendatang',
-                description: isArchivedTab
-                    ? 'Jadwal Live Class yang telah selesai akan otomatis muncul di tab Selesai / Arsip.'
-                    : 'Belum ada jadwal Live Class mendatang untuk Program aktif Anda saat ini.',
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Center(
+                  child: EmptyState(
+                    icon: Icons.videocam_off_rounded,
+                    title: isArchivedTab
+                        ? 'Belum Ada Arsip'
+                        : 'Belum Ada Jadwal Mendatang',
+                    description: isArchivedTab
+                        ? 'Sesi Live Class yang telah selesai akan tampil di sini.'
+                        : 'Jadwal Live Class untuk program Anda belum tersedia.',
+                  ),
+                ),
               ),
             )
           else
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
-                AppSpacing.sm,
+                4,
                 AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.xl,
               ),
               sliver: SliverList.separated(
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
+                separatorBuilder: (_, __) => const SizedBox(height: 14),
                 itemBuilder: (context, index) {
                   final item = items[index];
-                  return StudentLiveClassCard(
-                    item: item,
-                    showJoinControls: !isArchivedTab,
-                    onJoinTap: () => _joinZoom(item),
-                    onCopyTap: _copyToClipboard,
+                  return FadeSlideEntrance(
+                    child: StudentLiveClassCard(
+                      item: item,
+                      showJoinControls: !isArchivedTab,
+                      featured: !isArchivedTab && (index == 0 || item.canJoin),
+                      onJoinTap: () => _joinZoom(item),
+                      onCopyTap: _copyToClipboard,
+                    ),
                   );
                 },
               ),
@@ -320,12 +316,22 @@ class StudentLiveClassCard extends StatelessWidget {
     required this.showJoinControls,
     required this.onJoinTap,
     required this.onCopyTap,
+    this.featured = false,
   });
 
   final StudentLiveClassItem item;
   final bool showJoinControls;
   final VoidCallback onJoinTap;
   final Future<void> Function(String label, String value) onCopyTap;
+  final bool featured;
+
+  String _instructorInitial(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'T';
+    final parts = trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return '${parts.first.substring(0, 1)}${parts[1].substring(0, 1)}'.toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -334,186 +340,197 @@ class StudentLiveClassCard extends StatelessWidget {
         ((item.meetingId != null && item.meetingId!.isNotEmpty) ||
             (item.passcode != null && item.passcode!.isNotEmpty));
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header strip bernuansa pastel untuk kartu sorotan (ala Layar 7 EduLearn)
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              gradient: featured
+                  ? const LinearGradient(
+                      colors: [Color(0xFFEEF2FF), Color(0xFFF5F3FF)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                StatusBadge(
-                  variant: liveClassBadgeVariant(item.status),
-                  label: item.statusLabel,
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary50,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-                  ),
-                  child: Text(
-                    item.programName,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary600,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusBadge(
+                      variant: liveClassBadgeVariant(item.status),
+                      label: item.statusLabel,
                     ),
-                  ),
+                    ProgramTagPill(
+                      label: item.programName,
+                      inverted: featured,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  item.title,
+                  style: textTheme.titleLarge?.copyWith(fontSize: 17),
+                ),
+                const SizedBox(height: 10),
+                // Baris Pengajar dengan avatar inisial + tanggal & jam WITA
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [AppColors.primary400, AppColors.primary600],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _instructorInitial(item.instructorName),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.instructorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 2,
+                            children: [
+                              Text(
+                                item.dateDisplayWita,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              Text(
+                                item.timeRangeWita,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              item.title,
-              style: textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const ExcludeSemantics(
-                  child: Icon(
-                    Icons.person_outline_rounded,
-                    size: 16,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Pengajar: ${item.instructorName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.canvas,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                border: Border.all(color: AppColors.borderSubtle),
-              ),
+          ),
+
+          if (hasCredentials || showJoinControls)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const ExcludeSemantics(
-                        child: Icon(
-                          Icons.calendar_today_rounded,
-                          size: 15,
-                          color: AppColors.primary500,
+                  if (hasCredentials) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        children: [
+                          if (item.meetingId != null &&
+                              item.meetingId!.isNotEmpty)
+                            _CredentialCopyRow(
+                              label: 'Meeting ID',
+                              value: item.meetingId!,
+                              buttonKey: Key('copy_meeting_id_${item.id}'),
+                              onCopy: () =>
+                                  onCopyTap('Meeting ID', item.meetingId!),
+                            ),
+                          if (item.meetingId != null &&
+                              item.meetingId!.isNotEmpty &&
+                              item.passcode != null &&
+                              item.passcode!.isNotEmpty)
+                            const Divider(height: 1),
+                          if (item.passcode != null &&
+                              item.passcode!.isNotEmpty)
+                            _CredentialCopyRow(
+                              label: 'Passcode',
+                              value: item.passcode!,
+                              buttonKey: Key('copy_passcode_${item.id}'),
+                              onCopy: () =>
+                                  onCopyTap('Passcode', item.passcode!),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (showJoinControls) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                        boxShadow: (item.canJoin && item.zoomUrl != null)
+                            ? AppColors.shadowPrimary
+                            : null,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: AppSpacing.minTouchTarget,
+                        child: ElevatedButton.icon(
+                          key: Key('join_zoom_btn_${item.id}'),
+                          onPressed: item.canJoin && item.zoomUrl != null
+                              ? onJoinTap
+                              : null,
+                          icon: const Icon(Icons.videocam_rounded, size: 20),
+                          label: const Text('Gabung Zoom'),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          item.dateDisplayWita,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                    ),
+                    if (!item.canJoin) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        item.disabledReason ?? 'Dibuka 15 menit sebelum mulai',
+                        textAlign: TextAlign.center,
+                        style: textTheme.labelSmall,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const ExcludeSemantics(
-                        child: Icon(
-                          Icons.schedule_rounded,
-                          size: 15,
-                          color: AppColors.primary500,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          item.timeRangeWita,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ],
               ),
             ),
-            if (hasCredentials) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: Column(
-                  children: [
-                    if (item.meetingId != null && item.meetingId!.isNotEmpty)
-                      _CredentialCopyRow(
-                        label: 'Meeting ID',
-                        value: item.meetingId!,
-                        buttonKey: Key('copy_meeting_id_${item.id}'),
-                        onCopy: () => onCopyTap('Meeting ID', item.meetingId!),
-                      ),
-                    if (item.meetingId != null &&
-                        item.meetingId!.isNotEmpty &&
-                        item.passcode != null &&
-                        item.passcode!.isNotEmpty)
-                      const Divider(height: 1, color: AppColors.borderSubtle),
-                    if (item.passcode != null && item.passcode!.isNotEmpty)
-                      _CredentialCopyRow(
-                        label: 'Passcode',
-                        value: item.passcode!,
-                        buttonKey: Key('copy_passcode_${item.id}'),
-                        onCopy: () => onCopyTap('Passcode', item.passcode!),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-            if (showJoinControls) ...[
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                height: AppSpacing.minTouchTarget,
-                child: ElevatedButton.icon(
-                  key: Key('join_zoom_btn_${item.id}'),
-                  onPressed: item.canJoin && item.zoomUrl != null ? onJoinTap : null,
-                  icon: const Icon(Icons.videocam_rounded, size: 20),
-                  label: const Text('Gabung Zoom'),
-                ),
-              ),
-              if (!item.canJoin) ...[
-                const SizedBox(height: 6),
-                Text(
-                  item.disabledReason ?? 'Dibuka 15 menit sebelum mulai',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ],
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -550,14 +567,14 @@ class _CredentialCopyRow extends StatelessWidget {
                     color: AppColors.textMuted,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -565,7 +582,7 @@ class _CredentialCopyRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
+        const SizedBox(width: 8),
         Semantics(
           button: true,
           label: 'Salin $label',
@@ -577,59 +594,14 @@ class _CredentialCopyRow extends StatelessWidget {
                 AppSpacing.minTouchTarget,
               ),
               foregroundColor: AppColors.primary500,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
             ),
             onPressed: onCopy,
-            icon: const Icon(Icons.copy_rounded, size: 16),
+            icon: const Icon(Icons.copy_rounded, size: 15),
             label: const Text('Salin'),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _LiveClassProgramChip extends StatelessWidget {
-  const _LiveClassProgramChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primary500 : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-        side: BorderSide(
-          color: selected ? AppColors.primary500 : AppColors.borderSubtle,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppSpacing.minTouchTarget,
-            minWidth: AppSpacing.minTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : AppColors.textPrimary,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

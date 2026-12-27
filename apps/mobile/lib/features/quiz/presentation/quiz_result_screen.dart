@@ -4,15 +4,17 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/edu_illustrations.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../catalog/domain/catalog_models.dart';
 import '../data/quiz_draft_storage.dart';
 import '../data/quiz_repository.dart';
 import '../domain/quiz_models.dart';
 
-/// MOB-13 — Hasil Evaluasi, Skor per Topik & Rule-Based Smart Remediation
+/// MOB-13 — Hasil Evaluasi, Animated Score Ring & Rule-Based Smart Remediation
 /// (FR-012–FR-017, BR-008, AC-012–AC-017).
 class QuizResultScreen extends ConsumerStatefulWidget {
   const QuizResultScreen({
@@ -206,15 +208,15 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+            ? const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
-                  children: const [
+                  children: [
                     SkeletonCard(lines: 4),
                     SizedBox(height: AppSpacing.md),
-                    SkeletonCard(lines: 4),
+                    SkeletonCard(lines: 3),
                     SizedBox(height: AppSpacing.md),
-                    SkeletonCard(lines: 4),
+                    SkeletonCard(lines: 3),
                   ],
                 ),
               )
@@ -239,8 +241,15 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
                           onRefresh: _loadResult,
                           child: SingleChildScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: _buildResultContent(context, result),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              8,
+                              AppSpacing.md,
+                              AppSpacing.lg,
+                            ),
+                            child: FadeSlideEntrance(
+                              child: _buildResultContent(context, result),
+                            ),
                           ),
                         ),
                       ),
@@ -260,13 +269,10 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
         // 1. Banner Opsional Auto-Submitted (AC-010)
         if (result.autoSubmitted) ...[
           Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.warningBg,
               borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-              border: Border.all(
-                color: AppColors.warningIcon.withValues(alpha: 0.4),
-              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,15 +280,15 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
                 const ExcludeSemantics(
                   child: Icon(
                     Icons.timer_off_outlined,
-                    size: 20,
+                    size: 18,
                     color: AppColors.warningText,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     result.autoSubmittedBanner ??
-                        'Waktu pengerjaan telah habis. Jawaban terakhir Anda dikumpulkan secara otomatis.',
+                        'Waktu pengerjaan habis. Jawaban Anda dikumpulkan secara otomatis.',
                     style: textTheme.bodySmall?.copyWith(
                       color: AppColors.warningText,
                       fontWeight: FontWeight.w600,
@@ -292,155 +298,113 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 14),
         ],
 
-        // 2. Kartu Skor Total & Ringkasan Benar • Salah • Kosong (AC-012)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary50,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusPill),
-                    ),
-                    child: Text(
-                      result.programName,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  result.packageTitle,
-                  textAlign: TextAlign.center,
-                  style: textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  result.submittedAtWita,
-                  textAlign: TextAlign.center,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
+        // 2. Kartu Skor Total dengan Animated Score Ring (inspirasi Layar 9 EduLearn)
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: ProgramTagPill(label: result.programName)),
+              const SizedBox(height: 8),
+              Text(
+                result.packageTitle,
+                textAlign: TextAlign.center,
+                style: textTheme.titleLarge,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                result.submittedAtWita,
+                textAlign: TextAlign.center,
+                style: textTheme.labelSmall,
+              ),
+              const SizedBox(height: 18),
 
-                // Angka Skor Total 0-100
-                Center(
-                  child: Column(
-                    children: [
-                      Text(
-                        '${result.summary.totalScore}',
-                        style: TextStyle(
-                          fontSize: 52,
-                          fontWeight: FontWeight.w800,
-                          height: 1.05,
-                          color: result.allTopicsPassed
-                              ? AppColors.successText
-                              : AppColors.primary500,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      StatusBadge(
-                        variant: result.allTopicsPassed
-                            ? StatusBadgeVariant.success
-                            : StatusBadgeVariant.danger,
-                        label: result.allTopicsPassed
-                            ? 'Lulus Semua Topik'
-                            : 'Perlu Perbaikan',
-                      ),
-                    ],
+              Center(
+                child: AnimatedScoreRing(
+                  score: result.summary.totalScore,
+                  allPassed: result.allTopicsPassed,
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              Center(
+                child: StatusBadge(
+                  variant: result.allTopicsPassed
+                      ? StatusBadgeVariant.success
+                      : StatusBadgeVariant.danger,
+                  label: result.allTopicsPassed
+                      ? 'Lulus Semua Topik'
+                      : 'Perlu Perbaikan',
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _SummaryCountBox(
+                      label: 'Benar',
+                      count: result.summary.correctCount,
+                      bgColor: AppColors.successBg,
+                      fgColor: AppColors.successText,
+                      icon: Icons.check_circle_rounded,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _SummaryCountBox(
+                      label: 'Salah',
+                      count: result.summary.wrongCount,
+                      bgColor: AppColors.dangerBg,
+                      fgColor: AppColors.dangerText,
+                      icon: Icons.cancel_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _SummaryCountBox(
+                      label: 'Kosong',
+                      count: result.summary.unansweredCount,
+                      bgColor: AppColors.neutralBg,
+                      fgColor: AppColors.neutralText,
+                      icon: Icons.remove_circle_rounded,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
 
-                // Ringkasan Benar • Salah • Kosong
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryCountBox(
-                        label: 'Benar',
-                        count: result.summary.correctCount,
-                        bgColor: AppColors.successBg,
-                        fgColor: AppColors.successText,
-                        icon: Icons.check_circle_outline_rounded,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: _SummaryCountBox(
-                        label: 'Salah',
-                        count: result.summary.wrongCount,
-                        bgColor: AppColors.dangerBg,
-                        fgColor: AppColors.dangerText,
-                        icon: Icons.cancel_outlined,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: _SummaryCountBox(
-                        label: 'Kosong',
-                        count: result.summary.unansweredCount,
-                        bgColor: AppColors.neutralBg,
-                        fgColor: AppColors.neutralText,
-                        icon: Icons.remove_circle_outline_rounded,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-
-                // Tombol Sekunder Lihat Pembahasan Lengkap -> MOB-14
-                OutlinedButton.icon(
-                  onPressed: () => _openReview(result),
-                  icon: const Icon(Icons.menu_book_rounded, size: 18),
-                  label: const Text('Lihat Pembahasan Lengkap'),
-                ),
-              ],
-            ),
+              OutlinedButton.icon(
+                onPressed: () => _openReview(result),
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: const Text('Lihat Pembahasan Lengkap'),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: 22),
 
         // 3. Rincian Skor per Topik (>= 60% Hijau Lulus, < 60% Merah Lemah)
-        Text(
-          'Rincian Skor per Topik',
-          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              children: [
-                for (var i = 0; i < result.topicScores.length; i++) ...[
-                  _TopicScoreRow(topic: result.topicScores[i]),
-                  if (i < result.topicScores.length - 1)
-                    const Divider(height: 24, color: AppColors.borderSubtle),
-                ],
+        Text('Rincian Skor per Topik', style: textTheme.titleLarge),
+        const SizedBox(height: 10),
+        SoftCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              for (var i = 0; i < result.topicScores.length; i++) ...[
+                _TopicScoreRow(topic: result.topicScores[i]),
+                if (i < result.topicScores.length - 1)
+                  const Divider(height: 24),
               ],
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: 22),
 
-        // 4. Bagian Smart Remediation (BR-008, AC-014–AC-017)
+        // 4. Smart Remediation (BR-008, AC-014–AC-017)
         if (result.allTopicsPassed)
           _AppreciationCard(
             message: result.appreciationMessage ??
@@ -449,35 +413,31 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
         else ...[
           Row(
             children: [
-              const ExcludeSemantics(
-                child: Icon(
-                  Icons.auto_fix_high_rounded,
-                  size: 20,
-                  color: AppColors.dangerIcon,
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppColors.dangerBg,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Perlu Diperbaiki',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                child: const ExcludeSemantics(
+                  child: Icon(
+                    Icons.auto_fix_high_rounded,
+                    size: 17,
+                    color: AppColors.dangerIcon,
                   ),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Perlu Diperbaiki', style: textTheme.titleLarge),
+              ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Topik dengan skor di bawah 60% diurutkan dari skor terendah agar Anda fokus memperbaiki bagian terlemah lebih dulu.',
-            style: textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 10),
           ...result.remediation.map(
             (block) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              padding: const EdgeInsets.only(bottom: 12),
               child: _RemediationTopicCard(
                 key: ValueKey('rem_${block.topicId}'),
                 block: block,
@@ -500,11 +460,9 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.borderSubtle),
-        ),
+        boxShadow: AppColors.shadowNav,
       ),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 12, AppSpacing.md, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -513,10 +471,7 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
               result.retryBlockedReason != null &&
               result.retryBlockedReason!.isNotEmpty) ...[
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.neutralBg,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
@@ -531,12 +486,11 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       result.retryBlockedReason!,
                       style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -544,35 +498,43 @@ class _QuizResultScreenState extends ConsumerState<QuizResultScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 10),
           ],
-          ElevatedButton(
-            onPressed: (_retrying || !result.canRetry)
-                ? null
-                : () => _handleRetryQuiz(result),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_retrying) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+              boxShadow: (_retrying || !result.canRetry)
+                  ? null
+                  : AppColors.shadowPrimary,
+            ),
+            child: ElevatedButton(
+              onPressed: (_retrying || !result.canRetry)
+                  ? null
+                  : () => _handleRetryQuiz(result),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_retrying) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      buttonText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
                 ],
-                Flexible(
-                  child: Text(
-                    buttonText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -599,10 +561,10 @@ class _SummaryCountBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
@@ -612,7 +574,7 @@ class _SummaryCountBox extends StatelessWidget {
             '$count',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: fgColor,
             ),
           ),
@@ -621,7 +583,7 @@ class _SummaryCountBox extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: fgColor,
             ),
@@ -657,22 +619,19 @@ class _TopicScoreRow extends StatelessWidget {
                     topic.topicTitle,
                     style: textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
                     ),
                   ),
                   if (topic.subjectName.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      '${topic.subjectName} • ${topic.correctCount}/${topic.totalCount} benar',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                      '${topic.subjectName} · ${topic.correctCount}/${topic.totalCount} benar',
+                      style: textTheme.labelSmall,
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: 8),
             StatusBadge(
               variant: passed
                   ? StatusBadgeVariant.success
@@ -681,13 +640,13 @@ class _TopicScoreRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: 10),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
           child: LinearProgressIndicator(
             value: (topic.score / 100).clamp(0.0, 1.0),
             minHeight: 8,
-            backgroundColor: AppColors.neutralBg,
+            backgroundColor: AppColors.surfaceSoft,
             valueColor: AlwaysStoppedAnimation<Color>(barColor),
           ),
         ),
@@ -704,39 +663,25 @@ class _AppreciationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.successBg,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-        border: Border.all(
-          color: AppColors.successIcon.withValues(alpha: 0.4),
-        ),
-      ),
+    return SoftCard(
+      color: AppColors.successBg,
+      borderColor: AppColors.successIcon.withValues(alpha: 0.25),
+      shadows: const [],
+      padding: const EdgeInsets.all(22),
       child: Column(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const ExcludeSemantics(
-              child: Icon(
-                Icons.workspace_premium_rounded,
-                size: 28,
-                color: AppColors.successIcon,
-              ),
-            ),
+          const LayeredEmblem(
+            icon: Icons.workspace_premium_rounded,
+            bgColor: Colors.white,
+            iconColor: AppColors.successIcon,
+            size: 68,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 12),
           Text(
             'Hasil Sangat Baik!',
             textAlign: TextAlign.center,
-            style: textTheme.titleMedium?.copyWith(
+            style: textTheme.titleLarge?.copyWith(
               color: AppColors.successText,
-              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
@@ -769,105 +714,194 @@ class _RemediationTopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        block.topicTitle,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+    return SoftCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      block.topicTitle,
+                      style: textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${block.subjectName} · Skor ${block.score}% (${block.correctCount}/${block.totalCount})',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.dangerText,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${block.subjectName} • Skor ${block.score}% (${block.correctCount}/${block.totalCount})',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.dangerText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                const StatusBadge(
-                  variant: StatusBadgeVariant.danger,
-                  label: 'Lemah',
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // Video Perbaikan Terbit (AC-015)
-            if (block.hasVideos && block.videos.isNotEmpty) ...[
-              Text(
-                'Video Perbaikan Disarankan',
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w700,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              ...block.videos.map(
-                (video) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              const SizedBox(width: 8),
+              const StatusBadge(
+                variant: StatusBadgeVariant.danger,
+                label: 'Lemah',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          if (block.hasVideos && block.videos.isNotEmpty) ...[
+            ...block.videos.map(
+              (video) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  key: ValueKey('rem_video_${video.id}'),
+                  color: AppColors.primary50,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onTapVideo(video),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSpacing.minTouchTarget,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary500,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const ExcludeSemantics(
+                              child: Icon(
+                                Icons.play_arrow_rounded,
+                                size: 22,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  video.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleSmall,
+                                ),
+                                const Text(
+                                  'Tonton Video Perbaikan',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const ExcludeSemantics(
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.primary500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const ExcludeSemantics(
+                    child: Icon(
+                      Icons.videocam_off_outlined,
+                      size: 18,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      block.fallbackMessage ??
+                          'Video perbaikan untuk topik ini belum tersedia',
+                      style: textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (block.pdfModules.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ...block.pdfModules.map(
+                (pdf) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Material(
-                    key: ValueKey('rem_video_${video.id}'),
-                    color: AppColors.primary50.withValues(alpha: 0.7),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusControl),
+                    key: ValueKey('rem_pdf_${pdf.id}'),
+                    color: AppColors.categoryPinkBg.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(14),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => onTapVideo(video),
+                      onTap: () => onTapPdf(pdf),
                       child: Container(
                         constraints: const BoxConstraints(
                           minHeight: AppSpacing.minTouchTarget,
                         ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
+                          horizontal: 14,
                           vertical: 10,
                         ),
                         child: Row(
                           children: [
-                            const ExcludeSemantics(
-                              child: Icon(
-                                Icons.play_circle_fill_rounded,
-                                size: 24,
-                                color: AppColors.primary500,
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const ExcludeSemantics(
+                                child: Icon(
+                                  Icons.picture_as_pdf_rounded,
+                                  size: 20,
+                                  color: AppColors.categoryPinkIcon,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: AppSpacing.sm),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    video.title,
+                                    pdf.title,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: textTheme.titleSmall,
                                   ),
-                                  const Text(
-                                    'Tonton Video YouTube',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primary600,
-                                    ),
+                                  Text(
+                                    'Modul PDF · ${formatPdfFileSize(pdf.fileSizeBytes)}',
+                                    style: textTheme.labelSmall,
                                   ),
                                 ],
                               ),
@@ -875,7 +909,7 @@ class _RemediationTopicCard extends StatelessWidget {
                             const ExcludeSemantics(
                               child: Icon(
                                 Icons.chevron_right_rounded,
-                                color: AppColors.primary500,
+                                color: AppColors.categoryPinkIcon,
                               ),
                             ),
                           ],
@@ -885,123 +919,9 @@ class _RemediationTopicCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ] else ...[
-              // Fallback tanpa video + kartu PDF Terbit bila ada (AC-016)
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: AppColors.neutralBg,
-                  borderRadius:
-                      BorderRadius.circular(AppSpacing.radiusControl),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const ExcludeSemantics(
-                      child: Icon(
-                        Icons.videocam_off_outlined,
-                        size: 18,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        block.fallbackMessage ??
-                            'Video perbaikan untuk topik ini belum tersedia',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (block.pdfModules.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Modul PDF Pendukung',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ...block.pdfModules.map(
-                  (pdf) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Material(
-                      key: ValueKey('rem_pdf_${pdf.id}'),
-                      color: AppColors.surface,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusControl),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => onTapPdf(pdf),
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minHeight: AppSpacing.minTouchTarget,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusControl,
-                            ),
-                            border: Border.all(color: AppColors.borderSubtle),
-                          ),
-                          child: Row(
-                            children: [
-                              const ExcludeSemantics(
-                                child: Icon(
-                                  Icons.picture_as_pdf_rounded,
-                                  size: 24,
-                                  color: AppColors.dangerIcon,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      pdf.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: AppColors.textPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Baca Modul PDF • ${formatPdfFileSize(pdf.fileSizeBytes)}',
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const ExcludeSemantics(
-                                child: Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ],
-        ),
+        ],
       ),
     );
   }

@@ -4,7 +4,7 @@ import '../theme/app_spacing.dart';
 
 enum StatusBadgeVariant { success, danger, live, warning, neutral }
 
-/// Badge status WCAG 2.1 AA: selalu menggabungkan ikon + label teks (tidak hanya warna).
+/// Badge status WCAG 2.1 AA: selalu menggabungkan ikon/indikator + label teks (tidak hanya warna).
 class StatusBadge extends StatelessWidget {
   const StatusBadge({
     super.key,
@@ -50,18 +50,50 @@ class StatusBadge extends StatelessWidget {
       ),
     };
 
+    final isLive = variant == StatusBadgeVariant.live;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        boxShadow: isLive
+            ? const [
+                BoxShadow(
+                  color: Color(0x40DC2626),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(
-            child: Icon(icon, size: 14, color: iconColor),
-          ),
+          if (isLive)
+            ExcludeSemantics(
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.35),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            )
+          else
+            ExcludeSemantics(
+              child: Icon(icon, size: 14, color: iconColor),
+            ),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -69,9 +101,10 @@ class StatusBadge extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+                letterSpacing: isLive ? 0.3 : 0,
                 color: fg,
               ),
             ),

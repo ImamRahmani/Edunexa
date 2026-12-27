@@ -851,15 +851,13 @@ class _QuizTakingScreenState extends ConsumerState<QuizTakingScreen>
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          bottom: BorderSide(color: AppColors.borderSubtle),
-        ),
+        boxShadow: AppColors.shadowSoft,
       ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xs,
         AppSpacing.xs,
         AppSpacing.md,
-        AppSpacing.sm,
+        12,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -970,8 +968,8 @@ class _QuizTakingScreenState extends ConsumerState<QuizTakingScreen>
                   borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
                   child: LinearProgressIndicator(
                     value: progressValue,
-                    minHeight: 6,
-                    backgroundColor: AppColors.neutralBg,
+                    minHeight: 7,
+                    backgroundColor: AppColors.primary50,
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       AppColors.primary500,
                     ),
@@ -1081,20 +1079,35 @@ class _QuizTakingScreenState extends ConsumerState<QuizTakingScreen>
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                border: Border.all(color: AppColors.borderSubtle),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+                boxShadow: AppColors.shadowSoft,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Teks Bacaan',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: AppColors.primary600,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Container(
+                          width: 4,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary500,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Teks Bacaan',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.primary600,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: 10),
                   Text(
                     question.passageText!.trim(),
                     style: textTheme.bodyLarge?.copyWith(
@@ -1159,13 +1172,11 @@ class _QuizTakingScreenState extends ConsumerState<QuizTakingScreen>
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.borderSubtle),
-        ),
+        boxShadow: AppColors.shadowNav,
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
-        vertical: AppSpacing.sm,
+        vertical: 10,
       ),
       child: Row(
         children: [
@@ -1302,75 +1313,85 @@ class _OptionChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppSpacing.animFast;
+
     return Semantics(
       button: true,
       selected: selected,
       label: 'Pilihan $label: $text',
-      child: Material(
-        color: selected ? AppColors.primary50 : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: 54,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-              border: Border.all(
-                color: selected ? AppColors.primary500 : AppColors.borderSubtle,
-                width: selected ? 2 : 1,
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary50 : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          border: Border.all(
+            color: selected ? AppColors.primary500 : AppColors.borderHairline,
+            width: selected ? 1.8 : 1,
+          ),
+          boxShadow: selected ? AppColors.shadowPrimary : AppColors.shadowSoft,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 13,
               ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.primary500 : AppColors.neutralBg,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : AppColors.textPrimary,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: duration,
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color:
+                          selected ? AppColors.primary500 : AppColors.surfaceSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Colors.white : AppColors.textPrimary,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontSize: 15,
-                          height: 1.45,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w400,
-                          color: AppColors.textPrimary,
-                        ),
-                  ),
-                ),
-                if (selected) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  const ExcludeSemantics(
-                    child: Icon(
-                      Icons.check_circle_rounded,
-                      size: 20,
-                      color: AppColors.primary500,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            fontSize: 15,
+                            height: 1.45,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w400,
+                            color: AppColors.textPrimary,
+                          ),
                     ),
                   ),
+                  if (selected) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    const ExcludeSemantics(
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        size: 21,
+                        color: AppColors.primary500,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

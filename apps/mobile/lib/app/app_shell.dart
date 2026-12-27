@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_colors.dart';
 
 /// Kerangka Bottom Navigation Bar 4 tab utama Murid (`Beranda`, `Materi`, `Latihan`, `Live Class`).
-/// Referensi: design.md (§2.1).
+/// Referensi: design.md (§2.1) & gaya bersih EduLearn dengan floating top shadow halus.
 class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
@@ -26,9 +26,10 @@ class AppShell extends StatelessWidget {
         bottom: false,
         child: navigationShell,
       ),
-      bottomNavigationBar: DecoratedBox(
+      bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.borderSubtle)),
+          color: AppColors.surface,
+          boxShadow: AppColors.shadowNav,
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,

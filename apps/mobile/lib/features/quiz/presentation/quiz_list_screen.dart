@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/edu_illustrations.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -29,7 +31,15 @@ final quizListTargetTabProvider =
   QuizListTargetTabNotifier.new,
 );
 
+const List<IconData> _quizIcons = [
+  Icons.assignment_rounded,
+  Icons.quiz_rounded,
+  Icons.fact_check_rounded,
+  Icons.edit_note_rounded,
+];
+
 /// MOB-10 — Daftar Paket Latihan & Riwayat Latihan (FR-008, FR-011, FR-013, AC-008).
+/// Mengadaptasi gaya "My Learning" EduLearn dengan tile berkarakter & indikator kuota visual.
 class QuizListScreen extends ConsumerStatefulWidget {
   const QuizListScreen({super.key});
 
@@ -137,7 +147,6 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
   Future<void> _openPackageDetail(StudentQuizListItem quiz) async {
     await context.push('/quizzes/${quiz.id}');
     if (!mounted) return;
-    // Segarkan status kuota, sesi tertunda, dan riwayat setelah kembali.
     _loadPackages(programId: _selectedProgramId);
     _loadHistory();
   }
@@ -174,11 +183,6 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
         centerTitle: false,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: AppColors.primary500,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.primary500,
-          indicatorWeight: 2.5,
-          labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           tabs: const [
             Tab(text: 'Paket Latihan'),
             Tab(text: 'Riwayat Latihan'),
@@ -201,8 +205,6 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
     BuildContext context,
     List<ProgramItem> activePrograms,
   ) {
-    final textTheme = Theme.of(context).textTheme;
-
     return RefreshIndicator(
       color: AppColors.primary500,
       onRefresh: () => _loadPackages(programId: _selectedProgramId),
@@ -214,53 +216,41 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
+                  14,
                   AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.sm,
+                  10,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Filter Program Aktif',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      height: AppSpacing.minTouchTarget,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: activePrograms.length > 1
-                            ? activePrograms.length + 1
-                            : activePrograms.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(width: AppSpacing.sm),
-                        itemBuilder: (context, index) {
-                          if (activePrograms.length > 1 && index == 0) {
-                            return _QuizProgramChip(
-                              label: 'Semua',
-                              selected: _selectedProgramId == null,
-                              onTap: () => _onSelectProgram(null),
-                            );
-                          }
-                          final program = activePrograms[
-                              activePrograms.length > 1 ? index - 1 : index];
-                          final isSelected = activePrograms.length == 1
-                              ? true
-                              : _selectedProgramId == program.id;
-                          return _QuizProgramChip(
-                            label: program.name,
-                            selected: isSelected,
-                            onTap: activePrograms.length == 1
-                                ? null
-                                : () => _onSelectProgram(program.id),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
+                child: SizedBox(
+                  height: AppSpacing.minTouchTarget,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: activePrograms.length > 1
+                        ? activePrograms.length + 1
+                        : activePrograms.length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(width: AppSpacing.sm),
+                    itemBuilder: (context, index) {
+                      if (activePrograms.length > 1 && index == 0) {
+                        return ProgramFilterPill(
+                          label: 'Semua',
+                          selected: _selectedProgramId == null,
+                          onTap: () => _onSelectProgram(null),
+                        );
+                      }
+                      final program = activePrograms[
+                          activePrograms.length > 1 ? index - 1 : index];
+                      final isSelected = activePrograms.length == 1
+                          ? true
+                          : _selectedProgramId == program.id;
+                      return ProgramFilterPill(
+                        label: program.name,
+                        selected: isSelected,
+                        onTap: activePrograms.length == 1
+                            ? null
+                            : () => _onSelectProgram(program.id),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -269,9 +259,8 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
               padding: const EdgeInsets.all(AppSpacing.md),
               sliver: SliverList.separated(
                 itemCount: 3,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.md),
-                itemBuilder: (_, __) => const SkeletonCard(lines: 3),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, __) => const SkeletonCard(lines: 2),
               ),
             )
           else if (_packagesError != null)
@@ -296,9 +285,8 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
                   padding: EdgeInsets.all(AppSpacing.md),
                   child: EmptyState(
                     icon: Icons.assignment_outlined,
-                    title: 'Belum ada paket latihan terbit',
-                    description:
-                        'Paket latihan untuk program ini belum tersedia. Silakan periksa kembali nanti.',
+                    title: 'Belum ada paket latihan',
+                    description: 'Paket latihan untuk program ini belum tersedia.',
                   ),
                 ),
               ),
@@ -307,20 +295,22 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
-                AppSpacing.sm,
+                4,
                 AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.xl,
               ),
               sliver: SliverList.separated(
                 itemCount: _quizzes.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.md),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final quiz = _quizzes[index];
-                  return _QuizPackageCard(
-                    key: ValueKey(quiz.id),
-                    quiz: quiz,
-                    onTap: () => _openPackageDetail(quiz),
+                  return FadeSlideEntrance(
+                    child: _QuizPackageCard(
+                      key: ValueKey(quiz.id),
+                      quiz: quiz,
+                      colorIndex: index,
+                      onTap: () => _openPackageDetail(quiz),
+                    ),
                   );
                 },
               ),
@@ -342,9 +332,8 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
               padding: const EdgeInsets.all(AppSpacing.md),
               sliver: SliverList.separated(
                 itemCount: 3,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.md),
-                itemBuilder: (_, __) => const SkeletonCard(lines: 3),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, __) => const SkeletonCard(lines: 2),
               ),
             )
           else if (_historyError != null)
@@ -370,8 +359,7 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
                   child: EmptyState(
                     icon: Icons.history_rounded,
                     title: 'Belum ada riwayat latihan',
-                    description:
-                        'Hasil latihan yang sudah selesai dikumpulkan akan tercatat secara otomatis di sini.',
+                    description: 'Hasil latihan yang selesai akan muncul di sini.',
                   ),
                 ),
               ),
@@ -380,20 +368,21 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
+                14,
                 AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.xl,
               ),
               sliver: SliverList.separated(
                 itemCount: _history.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.md),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final item = _history[index];
-                  return _QuizHistoryCard(
-                    key: ValueKey(item.attemptId),
-                    item: item,
-                    onTap: () => _openAttemptResult(item),
+                  return FadeSlideEntrance(
+                    child: _QuizHistoryCard(
+                      key: ValueKey(item.attemptId),
+                      item: item,
+                      onTap: () => _openAttemptResult(item),
+                    ),
                   );
                 },
               ),
@@ -404,174 +393,111 @@ class _QuizListScreenState extends ConsumerState<QuizListScreen>
   }
 }
 
-class _QuizProgramChip extends StatelessWidget {
-  const _QuizProgramChip({
-    required this.label,
-    required this.selected,
-    this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'Filter program $label',
-      child: Material(
-        color: selected ? AppColors.primary500 : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: AppSpacing.minTouchTarget,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-              border: Border.all(
-                color: selected ? AppColors.primary500 : AppColors.borderSubtle,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : AppColors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _QuizPackageCard extends StatelessWidget {
   const _QuizPackageCard({
     super.key,
     required this.quiz,
+    required this.colorIndex,
     required this.onTap,
   });
 
   final StudentQuizListItem quiz;
+  final int colorIndex;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final quotaEmpty = quiz.remainingQuotaToday <= 0 && !quiz.hasInProgress;
+    final quotaRatio = quiz.dailyQuotaLimit > 0
+        ? (quiz.remainingQuotaToday / quiz.dailyQuotaLimit).clamp(0.0, 1.0)
+        : 0.0;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Program + Status Sedang Dikerjakan
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary50,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusPill),
-                    ),
-                    child: Text(
-                      quiz.program.name,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary600,
-                      ),
-                    ),
-                  ),
-                  if (quiz.hasInProgress)
-                    const StatusBadge(
-                      variant: StatusBadgeVariant.warning,
-                      label: 'Sedang Dikerjakan',
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Judul Paket
-              Text(
-                quiz.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Metadata Soal & Timer
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  _MetaInlineItem(
-                    icon: Icons.help_outline_rounded,
-                    text: '${quiz.questionCount} Soal',
-                  ),
-                  _MetaInlineItem(
-                    icon: Icons.timer_outlined,
-                    text: formatDurationLabel(quiz.durationMinutes),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              const Divider(height: 1, color: AppColors.borderSubtle),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Indikator Kuota Harian WITA & Aksi
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      quotaEmpty
-                          ? 'Kuota habis (0/${quiz.dailyQuotaLimit}) • Reset ${quiz.quotaResetLabel}'
-                          : 'Sisa ${quiz.remainingQuotaToday}/${quiz.dailyQuotaLimit} hari ini (${quiz.quotaResetLabel})',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: quotaEmpty
-                            ? AppColors.dangerText
-                            : AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  const ExcludeSemantics(
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.primary500,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+    return SoftCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SubjectVisualTile(
+            colorIndex: colorIndex,
+            icon: _quizIcons[colorIndex % _quizIcons.length],
+            size: 56,
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ProgramTagPill(label: quiz.program.name),
+                    if (quiz.hasInProgress)
+                      const StatusBadge(
+                        variant: StatusBadgeVariant.warning,
+                        label: 'Sedang Dikerjakan',
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  quiz.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${quiz.questionCount} Soal · ${formatDurationLabel(quiz.durationMinutes)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                  child: LinearProgressIndicator(
+                    value: quotaRatio,
+                    minHeight: 5,
+                    backgroundColor: AppColors.neutralBg,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      quotaEmpty ? AppColors.dangerIcon : AppColors.primary500,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  quotaEmpty
+                      ? 'Kuota habis (0/${quiz.dailyQuotaLimit}) · Reset ${quiz.quotaResetLabel}'
+                      : 'Sisa ${quiz.remainingQuotaToday}/${quiz.dailyQuotaLimit} hari ini · ${quiz.quotaResetLabel}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: quotaEmpty
+                        ? AppColors.dangerText
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: ExcludeSemantics(
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMuted,
+                size: 22,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -592,146 +518,111 @@ class _QuizHistoryCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final passed = !item.hasWeakTopics;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Kotak Skor Total (min 64x64 + FittedBox agar skor 100 & font besar bebas overflow)
-              Container(
-                constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                decoration: BoxDecoration(
-                  color: passed ? AppColors.successBg : AppColors.dangerBg,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                ),
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '${item.totalScore}',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          height: 1.1,
-                          color: passed
-                              ? AppColors.successText
-                              : AppColors.dangerText,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Skor',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: passed
-                            ? AppColors.successText
-                            : AppColors.dangerText,
-                      ),
-                    ),
-                  ],
-                ),
+    return SoftCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: passed
+                    ? const [Color(0xFFDCFCE7), Color(0xFFBBF7D0)]
+                    : const [Color(0xFFFEE2E2), Color(0xFFFECACA)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              const SizedBox(width: AppSpacing.md),
-
-              // Detail Riwayat
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.packageTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${item.totalScore}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      height: 1.05,
+                      color: passed
+                          ? AppColors.successText
+                          : AppColors.dangerText,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.submittedAtWita,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        StatusBadge(
-                          variant: passed
-                              ? StatusBadgeVariant.success
-                              : StatusBadgeVariant.danger,
-                          label: item.statusLabel,
-                        ),
-                        if (item.autoSubmitted)
-                          const StatusBadge(
-                            variant: StatusBadgeVariant.neutral,
-                            label: 'Otomatis',
-                          ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              const ExcludeSemantics(
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
+                const SizedBox(height: 2),
+                Text(
+                  'Skor',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: passed
+                        ? AppColors.successText
+                        : AppColors.dangerText,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.packageTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  item.submittedAtWita,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    StatusBadge(
+                      variant: passed
+                          ? StatusBadgeVariant.success
+                          : StatusBadgeVariant.danger,
+                      label: item.statusLabel,
+                    ),
+                    if (item.autoSubmitted)
+                      const StatusBadge(
+                        variant: StatusBadgeVariant.neutral,
+                        label: 'Otomatis',
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textMuted,
+              size: 22,
+            ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _MetaInlineItem extends StatelessWidget {
-  const _MetaInlineItem({
-    required this.icon,
-    required this.text,
-  });
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ExcludeSemantics(
-          child: Icon(icon, size: 16, color: AppColors.textSecondary),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-        ),
-      ],
     );
   }
 }

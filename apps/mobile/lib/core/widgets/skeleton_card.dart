@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-class SkeletonBox extends StatelessWidget {
+/// Kotak skeleton dengan efek pulse lembut (RepaintBoundary, hormat disableAnimations).
+class SkeletonBox extends StatefulWidget {
   const SkeletonBox({
     super.key,
     this.width,
@@ -15,13 +16,55 @@ class SkeletonBox extends StatelessWidget {
   final double borderRadius;
 
   @override
+  State<SkeletonBox> createState() => _SkeletonBoxState();
+}
+
+class _SkeletonBoxState extends State<SkeletonBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: AppColors.borderSubtle.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(borderRadius),
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final alpha = 0.42 + (_controller.value * 0.34);
+          return Container(
+            width: widget.width,
+            height: widget.height,
+            decoration: BoxDecoration(
+              color: AppColors.borderSubtle.withValues(alpha: alpha),
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+            ),
+          );
+        },
       ),
     );
   }
@@ -37,23 +80,26 @@ class SkeletonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Memuat data',
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SkeletonBox(width: 140, height: 18),
-              const SizedBox(height: 12),
-              for (var i = 0; i < lines; i++) ...[
-                SkeletonBox(
-                  width: i == lines - 1 ? 180 : double.infinity,
-                  height: 14,
-                ),
-                if (i != lines - 1) const SizedBox(height: 8),
-              ],
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          boxShadow: AppColors.shadowSoft,
+        ),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SkeletonBox(width: 140, height: 18),
+            const SizedBox(height: 12),
+            for (var i = 0; i < lines; i++) ...[
+              SkeletonBox(
+                width: i == lines - 1 ? 180 : double.infinity,
+                height: 14,
+              ),
+              if (i != lines - 1) const SizedBox(height: 8),
             ],
-          ),
+          ],
         ),
       ),
     );

@@ -4,14 +4,16 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/edu_illustrations.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../data/quiz_draft_storage.dart';
 import '../data/quiz_repository.dart';
 import '../domain/quiz_models.dart';
 
-/// MOB-11 — Detail Pra-Latihan dengan CTA Dinamis & Guard Double-Tap (FR-008, FR-009, FR-011, AUD-M4A-001).
+/// MOB-11 — Detail Pra-Latihan dengan ringkasan visual cepat & Guard Double-Tap (FR-008, FR-009, FR-011).
 class QuizDetailScreen extends ConsumerStatefulWidget {
   const QuizDetailScreen({
     super.key,
@@ -67,7 +69,6 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
   }
 
   Future<void> _handleStartOrResume() async {
-    // Guard anti double-tap (AUD-M4A-001)
     if (_starting || _detail == null || !_detail!.canStart) return;
 
     setState(() => _starting = true);
@@ -92,9 +93,7 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
             initialResult: session.result,
           ),
         );
-        if (mounted) {
-          _loadDetail();
-        }
+        if (mounted) _loadDetail();
         return;
       }
 
@@ -106,9 +105,7 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
           initialSession: session,
         ),
       );
-      if (mounted) {
-        _loadDetail();
-      }
+      if (mounted) _loadDetail();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _starting = false);
@@ -149,13 +146,13 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+            ? const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
                 child: Column(
-                  children: const [
+                  children: [
                     SkeletonCard(lines: 4),
                     SizedBox(height: AppSpacing.md),
-                    SkeletonCard(lines: 4),
+                    SkeletonCard(lines: 3),
                   ],
                 ),
               )
@@ -180,8 +177,15 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
                           onRefresh: _loadDetail,
                           child: SingleChildScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: _buildBodyContent(context, detail),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              8,
+                              AppSpacing.md,
+                              AppSpacing.lg,
+                            ),
+                            child: FadeSlideEntrance(
+                              child: _buildBodyContent(context, detail),
+                            ),
                           ),
                         ),
                       ),
@@ -200,21 +204,19 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
     final quiz = detail.quiz;
     final quota = detail.quota;
     final session = detail.inProgressAttempt;
+    final quotaBlocked = quota.remainingQuotaToday <= 0 &&
+        detail.ctaState != QuizCtaState.resume;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Banner informasi bila sesi tertunda baru saja dikumpulkan otomatis saat dibuka kembali
         if (detail.autoSubmittedAttemptId != null &&
             detail.autoSubmittedAttemptId!.isNotEmpty) ...[
           Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.warningBg,
               borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-              border: Border.all(
-                color: AppColors.warningIcon.withValues(alpha: 0.4),
-              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,15 +226,15 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
                   children: [
                     const ExcludeSemantics(
                       child: Icon(
-                        Icons.info_outline_rounded,
-                        size: 20,
+                        Icons.timer_off_outlined,
+                        size: 18,
                         color: AppColors.warningText,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Sesi latihan Anda sebelumnya telah melewati batas waktu dan dikumpulkan otomatis.',
+                        'Sesi sebelumnya melewati batas waktu dan dikumpulkan otomatis.',
                         style: textTheme.bodySmall?.copyWith(
                           color: AppColors.warningText,
                           fontWeight: FontWeight.w600,
@@ -241,7 +243,7 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () {
                     context.push(
@@ -252,202 +254,218 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
                     );
                   },
                   icon: const Icon(Icons.analytics_outlined, size: 18),
-                  label: const Text('Lihat Hasil Sesi Sebelumnya'),
+                  label: const Text('Lihat Hasil Sebelumnya'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 14),
         ],
 
-        // Header Paket
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
+        // Hero Header Paket (tanpa kotak bertumpuk)
+        Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF5B54F1), AppColors.primary600],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusHero),
+            boxShadow: AppColors.shadowPrimary,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: ExcludeSemantics(
+                  child: CustomPaint(painter: SoftWavePainter(opacity: 0.12)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ProgramTagPill(label: quiz.program.name, inverted: true),
+                        if (detail.ctaState == QuizCtaState.resume)
+                          const StatusBadge(
+                            variant: StatusBadgeVariant.warning,
+                            label: 'Sedang Dikerjakan',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      quiz.title,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (quiz.description != null &&
+                        quiz.description!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        quiz.description!.trim(),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.45,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // 3 Kartu Metrik Sejajar (Soal | Durasi | Kuota) — cepat dipindai
+        Row(
+          children: [
+            Expanded(
+              child: _StatTile(
+                icon: Icons.help_outline_rounded,
+                iconBg: AppColors.categoryBlueBg,
+                iconColor: AppColors.categoryBlueIcon,
+                value: '${quiz.questionCount}',
+                label: 'Soal',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatTile(
+                icon: Icons.timer_outlined,
+                iconBg: AppColors.categoryPinkBg,
+                iconColor: AppColors.categoryPinkIcon,
+                value: quiz.durationMinutes != null
+                    ? '${quiz.durationMinutes} Mnt'
+                    : 'Bebas',
+                label: 'Durasi',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatTile(
+                icon: Icons.repeat_rounded,
+                iconBg: quotaBlocked
+                    ? AppColors.dangerBg
+                    : AppColors.categoryPurpleBg,
+                iconColor: quotaBlocked
+                    ? AppColors.dangerIcon
+                    : AppColors.categoryPurpleIcon,
+                value: '${quota.remainingQuotaToday}/${quota.dailyQuotaLimit}',
+                label: 'Kuota WITA',
+                valueColor: quotaBlocked ? AppColors.dangerText : null,
+              ),
+            ),
+          ],
+        ),
+
+        if (session != null) ...[
+          const SizedBox(height: 14),
+          SoftCard(
+            color: AppColors.primary50,
+            borderColor: AppColors.primary500.withValues(alpha: 0.25),
+            shadows: const [],
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const ExcludeSemantics(
+                  child: Icon(
+                    Icons.bookmark_added_rounded,
+                    size: 20,
+                    color: AppColors.primary600,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    session.remainingSeconds != null
+                        ? 'Progres: ${session.answeredCount}/${quiz.questionCount} soal · Sisa ${formatCountdown(session.remainingSeconds!)}'
+                        : 'Progres: ${session.answeredCount}/${quiz.questionCount} soal terjawab',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // Daftar Topik yang Diujikan
+        if (quiz.topics.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(
+            'Topik Diujikan',
+            style: textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          SoftCard(
+            padding: const EdgeInsets.all(14),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: quiz.topics
+                  .map(
+                    (topic) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
+                        horizontal: 12,
+                        vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary50,
+                        color: AppColors.surfaceSoft,
                         borderRadius:
                             BorderRadius.circular(AppSpacing.radiusPill),
                       ),
                       child: Text(
-                        quiz.program.name,
+                        '${topic.topicTitle} · ${topic.questionCount}',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary600,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ),
-                    if (detail.ctaState == QuizCtaState.resume)
-                      const StatusBadge(
-                        variant: StatusBadgeVariant.warning,
-                        label: 'Sedang Dikerjakan',
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  quiz.title,
-                  style: textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (quiz.description != null &&
-                    quiz.description!.trim().isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    quiz.description!.trim(),
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-              ],
+                  )
+                  .toList(growable: false),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // Kartu Ringkasan Informasi (Jumlah Soal, Durasi, Kuota Harian WITA)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Informasi Paket',
-                  style: textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _InfoMetricRow(
-                  icon: Icons.help_outline_rounded,
-                  label: 'Jumlah Soal',
-                  value: '${quiz.questionCount} soal pilihan ganda',
-                ),
-                const Divider(height: 20, color: AppColors.borderSubtle),
-                _InfoMetricRow(
-                  icon: Icons.timer_outlined,
-                  label: 'Durasi Timer',
-                  value: formatDurationLabel(quiz.durationMinutes),
-                ),
-                const Divider(height: 20, color: AppColors.borderSubtle),
-                _InfoMetricRow(
-                  icon: Icons.repeat_rounded,
-                  label: 'Sisa Kuota Hari Ini',
-                  value:
-                      '${quota.remainingQuotaToday}/${quota.dailyQuotaLimit} hari ini — reset ${quota.quotaResetLabel}',
-                  valueColor: quota.remainingQuotaToday <= 0 &&
-                          detail.ctaState != QuizCtaState.resume
-                      ? AppColors.dangerText
-                      : AppColors.textPrimary,
-                ),
-                if (session != null) ...[
-                  const Divider(height: 20, color: AppColors.borderSubtle),
-                  _InfoMetricRow(
-                    icon: Icons.bookmark_added_outlined,
-                    label: 'Progres Tersimpan',
-                    value: session.remainingSeconds != null
-                        ? '${session.answeredCount}/${quiz.questionCount} soal terjawab • Sisa ${formatCountdown(session.remainingSeconds!)}'
-                        : '${session.answeredCount}/${quiz.questionCount} soal terjawab',
-                    valueColor: AppColors.primary600,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // Daftar Topik yang Diujikan
-        if (quiz.topics.isNotEmpty) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Topik yang Diujikan (${quiz.topics.length})',
-                    style: textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: quiz.topics
-                        .map(
-                          (topic) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.neutralBg,
-                              borderRadius:
-                                  BorderRadius.circular(AppSpacing.radiusPill),
-                            ),
-                            child: Text(
-                              '${topic.topicTitle} (${topic.questionCount})',
-                              style: textTheme.labelSmall?.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(growable: false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
         ],
 
-        // Aturan Singkat Pengerjaan
-        Card(
-          color: AppColors.primary50.withValues(alpha: 0.65),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Aturan Pengerjaan',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                const _RuleBullet(
-                  text:
-                      'Setiap pilihan jawaban tersimpan otomatis ke perangkat dan server.',
-                ),
-                const SizedBox(height: 6),
-                const _RuleBullet(
-                  text:
-                      'Jika aplikasi tertutup saat mengerjakan, sesi dapat dilanjutkan tanpa mengurangi kuota harian.',
-                ),
-                const SizedBox(height: 6),
-                const _RuleBullet(
-                  text:
-                      'Soal kosong bernilai 0. Topik dengan skor di bawah 60% akan mendapat rekomendasi materi perbaikan.',
-                ),
-              ],
+        // 1 baris info ringkas (menggantikan kotak 3 paragraf aturan)
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const ExcludeSemantics(
+              child: Icon(
+                Icons.cloud_done_outlined,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Tersimpan otomatis · Reset kuota ${quota.quotaResetLabel}',
+                style: textTheme.labelSmall,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -466,8 +484,6 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
       buttonLabel = isResume ? 'Melanjutkan Latihan...' : 'Memulai Latihan...';
     } else if (isResume) {
       buttonLabel = 'Lanjutkan Latihan';
-    } else if (isQuotaExceeded) {
-      buttonLabel = 'Mulai Latihan';
     } else {
       buttonLabel = 'Mulai Latihan';
     }
@@ -475,21 +491,16 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.borderSubtle),
-        ),
+        boxShadow: AppColors.shadowNav,
       ),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 12, AppSpacing.md, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (isQuotaExceeded) ...[
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.dangerBg,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
@@ -504,7 +515,7 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
                       color: AppColors.dangerText,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Batas 3 percobaan hari ini tercapai. Reset pukul 00:00 WITA.',
@@ -517,45 +528,42 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ] else if (isResume) ...[
-            Text(
-              'Melanjutkan sesi tertunda tidak mengurangi kuota harian Anda.',
-              textAlign: TextAlign.center,
-              style: textTheme.labelSmall?.copyWith(
-                color: AppColors.primary600,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 10),
           ],
-          ElevatedButton(
-            onPressed: (_starting || !detail.canStart)
-                ? null
-                : _handleStartOrResume,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_starting) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+              boxShadow:
+                  (_starting || !detail.canStart) ? null : AppColors.shadowPrimary,
+            ),
+            child: ElevatedButton(
+              onPressed: (_starting || !detail.canStart)
+                  ? null
+                  : _handleStartOrResume,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_starting) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      buttonLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
                 ],
-                Flexible(
-                  child: Text(
-                    buttonLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -564,93 +572,66 @@ class _QuizDetailScreenState extends ConsumerState<QuizDetailScreen> {
   }
 }
 
-class _InfoMetricRow extends StatelessWidget {
-  const _InfoMetricRow({
+class _StatTile extends StatelessWidget {
+  const _StatTile({
     required this.icon,
-    required this.label,
+    required this.iconBg,
+    required this.iconColor,
     required this.value,
+    required this.label,
     this.valueColor,
   });
 
   final IconData icon;
-  final String label;
+  final Color iconBg;
+  final Color iconColor;
   final String value;
+  final String label;
   final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(
-          child: Container(
+    return SoftCard(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      child: Column(
+        children: [
+          Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.primary50,
-              borderRadius: BorderRadius.circular(10),
+              color: iconBg,
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, size: 18, color: AppColors.primary500),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: valueColor ?? AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RuleBullet extends StatelessWidget {
-  const _RuleBullet({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: ExcludeSemantics(
-            child: Icon(
-              Icons.circle,
-              size: 6,
-              color: AppColors.primary600,
+            child: ExcludeSemantics(
+              child: Icon(icon, size: 19, color: iconColor),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: valueColor ?? AppColors.textPrimary,
+              ),
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

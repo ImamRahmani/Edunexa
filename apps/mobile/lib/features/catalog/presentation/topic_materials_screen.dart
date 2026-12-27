@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../data/catalog_repository.dart';
 import '../domain/catalog_models.dart';
 
@@ -91,21 +92,14 @@ class _TopicMaterialsScreenState extends ConsumerState<TopicMaterialsScreen> {
               if (subjectName != null && subjectName.isNotEmpty)
                 Text(
                   subjectName,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppColors.primary500,
+                        fontWeight: FontWeight.w600,
                       ),
                 ),
             ],
           ),
           bottom: TabBar(
-            labelColor: AppColors.primary500,
-            unselectedLabelColor: AppColors.textSecondary,
-            indicatorColor: AppColors.primary500,
-            indicatorWeight: 3,
-            labelStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
             tabs: [
               Tab(
                 height: AppSpacing.minTouchTarget,
@@ -123,9 +117,8 @@ class _TopicMaterialsScreenState extends ConsumerState<TopicMaterialsScreen> {
               ? ListView.separated(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   itemCount: 3,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: AppSpacing.md),
-                  itemBuilder: (_, __) => const SkeletonCard(lines: 4),
+                  separatorBuilder: (_, __) => const SizedBox(height: 14),
+                  itemBuilder: (_, __) => const SkeletonCard(lines: 3),
                 )
               : _errorMessage != null
                   ? SingleChildScrollView(
@@ -147,41 +140,45 @@ class _TopicMaterialsScreenState extends ConsumerState<TopicMaterialsScreen> {
                               ? SingleChildScrollView(
                                   physics:
                                       const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.all(
-                                    AppSpacing.md,
-                                  ),
+                                  padding: const EdgeInsets.all(AppSpacing.md),
                                   child: const EmptyState(
                                     icon: Icons.ondemand_video_rounded,
                                     title: 'Belum ada Video YouTube',
                                     description:
-                                        'Belum ada video YouTube terbit pada topik ini.',
+                                        'Video pada topik ini belum tersedia.',
                                   ),
                                 )
                               : ListView.separated(
                                   physics:
                                       const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.all(
+                                  padding: const EdgeInsets.fromLTRB(
                                     AppSpacing.md,
+                                    14,
+                                    AppSpacing.md,
+                                    AppSpacing.xl,
                                   ),
                                   itemCount: videos.length,
                                   separatorBuilder: (_, __) =>
-                                      const SizedBox(height: AppSpacing.md),
+                                      const SizedBox(height: 14),
                                   itemBuilder: (context, index) {
                                     final video = videos[index];
-                                    return _VideoListCard(
-                                      key: ValueKey(video.id),
-                                      video: video,
-                                      onTap: () {
-                                        context.push(
-                                          '/materials/videos/${video.id}',
-                                          extra: VideoPlayerRouteArgs(
-                                            video: video,
-                                            topicTitle: topicTitle,
-                                            siblingVideos: videos,
-                                            fromRemediation: false,
-                                          ),
-                                        );
-                                      },
+                                    return FadeSlideEntrance(
+                                      child: _VideoListCard(
+                                        key: ValueKey(video.id),
+                                        indexNumber: index + 1,
+                                        video: video,
+                                        onTap: () {
+                                          context.push(
+                                            '/materials/videos/${video.id}',
+                                            extra: VideoPlayerRouteArgs(
+                                              video: video,
+                                              topicTitle: topicTitle,
+                                              siblingVideos: videos,
+                                              fromRemediation: false,
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     );
                                   },
                                 ),
@@ -195,40 +192,43 @@ class _TopicMaterialsScreenState extends ConsumerState<TopicMaterialsScreen> {
                               ? SingleChildScrollView(
                                   physics:
                                       const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.all(
-                                    AppSpacing.md,
-                                  ),
+                                  padding: const EdgeInsets.all(AppSpacing.md),
                                   child: const EmptyState(
                                     icon: Icons.picture_as_pdf_rounded,
                                     title: 'Belum ada Modul PDF',
                                     description:
-                                        'Belum ada modul ringkasan PDF terbit pada topik ini.',
+                                        'Modul PDF pada topik ini belum tersedia.',
                                   ),
                                 )
                               : ListView.separated(
                                   physics:
                                       const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.all(
+                                  padding: const EdgeInsets.fromLTRB(
                                     AppSpacing.md,
+                                    14,
+                                    AppSpacing.md,
+                                    AppSpacing.xl,
                                   ),
                                   itemCount: pdfs.length,
                                   separatorBuilder: (_, __) =>
-                                      const SizedBox(height: AppSpacing.md),
+                                      const SizedBox(height: 12),
                                   itemBuilder: (context, index) {
                                     final pdf = pdfs[index];
-                                    return _PdfListCard(
-                                      key: ValueKey(pdf.id),
-                                      pdf: pdf,
-                                      onTap: () {
-                                        context.push(
-                                          '/materials/pdfs/${pdf.id}',
-                                          extra: PdfViewerRouteArgs(
-                                            pdf: pdf,
-                                            topicTitle: topicTitle,
-                                            fromRemediation: false,
-                                          ),
-                                        );
-                                      },
+                                    return FadeSlideEntrance(
+                                      child: _PdfListCard(
+                                        key: ValueKey(pdf.id),
+                                        pdf: pdf,
+                                        onTap: () {
+                                          context.push(
+                                            '/materials/pdfs/${pdf.id}',
+                                            extra: PdfViewerRouteArgs(
+                                              pdf: pdf,
+                                              topicTitle: topicTitle,
+                                              fromRemediation: false,
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     );
                                   },
                                 ),
@@ -244,10 +244,12 @@ class _TopicMaterialsScreenState extends ConsumerState<TopicMaterialsScreen> {
 class _VideoListCard extends StatelessWidget {
   const _VideoListCard({
     super.key,
+    required this.indexNumber,
     required this.video,
     required this.onTap,
   });
 
+  final int indexNumber;
   final CatalogVideoItem video;
   final VoidCallback onTap;
 
@@ -255,84 +257,109 @@ class _VideoListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (video.thumbnailUrl.isNotEmpty)
-                    Image.network(
-                      video.thumbnailUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _VideoThumbPlaceholder(),
-                    )
-                  else
-                    const _VideoThumbPlaceholder(),
-                  Container(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary500.withValues(alpha: 0.92),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const ExcludeSemantics(
-                        child: Icon(
-                          Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
+    return SoftCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (video.thumbnailUrl.isNotEmpty)
+                  Image.network(
+                    video.thumbnailUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const _VideoThumbPlaceholder(),
+                  )
+                else
+                  const _VideoThumbPlaceholder(),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.black.withValues(alpha: 0.08),
+                        Colors.black.withValues(alpha: 0.42),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
                     ),
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          video.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Ketuk untuk memutar video di aplikasi',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                ),
+                // Tombol Putar ala Layar 4/5 EduLearn
+                Center(
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      shape: BoxShape.circle,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x380F172A),
+                          blurRadius: 14,
+                          offset: Offset(0, 4),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  const ExcludeSemantics(
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textMuted,
+                    child: const ExcludeSemantics(
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        color: AppColors.primary600,
+                        size: 32,
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.58),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                    ),
+                    child: Text(
+                      'Video $indexNumber',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    video.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const ExcludeSemantics(
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -344,13 +371,19 @@ class _VideoThumbPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.primary50,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF1E293B), Color(0xFF312E81)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
       alignment: Alignment.center,
-      child: const ExcludeSemantics(
+      child: ExcludeSemantics(
         child: Icon(
           Icons.ondemand_video_rounded,
           size: 44,
-          color: AppColors.primary500,
+          color: Colors.white.withValues(alpha: 0.4),
         ),
       ),
     );
@@ -371,62 +404,59 @@ class _PdfListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.categoryPinkBg,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                ),
-                child: const ExcludeSemantics(
-                  child: Icon(
-                    Icons.picture_as_pdf_rounded,
-                    color: AppColors.categoryPinkIcon,
-                    size: 26,
-                  ),
-                ),
+    return SoftCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFCE7F3), Color(0xFFFFE4E6)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      pdf.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${pdf.originalFilename} • ${formatPdfFileSize(pdf.fileSizeBytes)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const ExcludeSemantics(
+              child: Icon(
+                Icons.picture_as_pdf_rounded,
+                color: AppColors.categoryPinkIcon,
+                size: 26,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              const ExcludeSemantics(
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pdf.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'PDF · ${formatPdfFileSize(pdf.fileSizeBytes)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_models.dart';
 import 'auth_controller.dart';
@@ -99,7 +100,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _onBlurValidate(String field, String value) {
-    // Validasi on-blur hanya saat kolom sudah diisi (hindari premature validation)
     final isFocused = switch (field) {
       'fullName' => _fullNameFocus.hasFocus,
       'email' => _emailFocus.hasFocus,
@@ -186,7 +186,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
     } on ApiException catch (e) {
       if (!mounted) return;
-      // AC-002 / FR-002: Pertahankan seluruh isian lain saat email duplikat atau error validasi
       setState(() {
         _formError = e.message;
         _fieldErrors = e.fieldErrors;
@@ -210,7 +209,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Daftar Akun Murid'),
+        title: const Text('Daftar Akun'),
         leading: IconButton(
           tooltip: 'Kembali ke Masuk',
           icon: const Icon(Icons.arrow_back_rounded),
@@ -219,73 +218,73 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Buat Akun Edunexa Home',
-                    style: textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Setelah mendaftar, Admin Edunexa akan memverifikasi akun dan mengaktifkan Program belajar Anda.',
-                    style: textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+              child: FadeSlideEntrance(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Buat Akun Edunexa Home',
+                      style: textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Diverifikasi Admin sebelum aktif.',
+                      style: textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 18),
 
-                  if (_loadingPrograms)
-                    const SkeletonCard(lines: 4)
-                  else if (_programsError != null)
-                    ErrorState(
-                      title: 'Gagal memuat daftar Program',
-                      message: _programsError!,
-                      onRetry: _loadPrograms,
-                    )
-                  else ...[
-                    if (_formError != null) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.dangerBg,
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const ExcludeSemantics(
-                                child: Icon(
-                                  Icons.error_outline_rounded,
-                                  size: 20,
-                                  color: AppColors.dangerIcon,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _formError!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.dangerText,
+                    if (_loadingPrograms)
+                      const SkeletonCard(lines: 4)
+                    else if (_programsError != null)
+                      ErrorState(
+                        title: 'Gagal memuat daftar Program',
+                        message: _programsError!,
+                        onRetry: _loadPrograms,
+                      )
+                    else ...[
+                      if (_formError != null) ...[
+                        Semantics(
+                          liveRegion: true,
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.dangerBg,
+                              borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.error_outline_rounded,
+                                    size: 20,
+                                    color: AppColors.dangerIcon,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _formError!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.dangerText,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
+                        const SizedBox(height: AppSpacing.md),
+                      ],
 
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.md),
+                      SoftCard(
+                        padding: const EdgeInsets.all(20),
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -300,14 +299,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 autofillHints: const [AutofillHints.name],
                                 decoration: InputDecoration(
                                   labelText: 'Nama Lengkap',
-                                  hintText: 'Masukkan nama lengkap Anda',
+                                  hintText: 'Masukkan nama lengkap',
                                   prefixIcon: const ExcludeSemantics(
                                     child: Icon(Icons.person_outline_rounded),
                                   ),
                                   errorText: _fieldErrors['fullName'],
                                 ),
                               ),
-                              const SizedBox(height: AppSpacing.md),
+                              const SizedBox(height: 14),
 
                               TextFormField(
                                 controller: _emailController,
@@ -325,7 +324,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   errorText: _fieldErrors['email'],
                                 ),
                               ),
-                              const SizedBox(height: AppSpacing.md),
+                              const SizedBox(height: 14),
 
                               TextFormField(
                                 controller: _phoneController,
@@ -341,14 +340,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 decoration: InputDecoration(
                                   labelText: 'Nomor HP / WhatsApp',
                                   hintText: '081234567890',
-                                  helperText: '10–15 digit angka tanpa spasi',
                                   prefixIcon: const ExcludeSemantics(
                                     child: Icon(Icons.phone_android_rounded),
                                   ),
                                   errorText: _fieldErrors['phone'],
                                 ),
                               ),
-                              const SizedBox(height: AppSpacing.md),
+                              const SizedBox(height: 14),
 
                               TextFormField(
                                 controller: _passwordController,
@@ -361,8 +359,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 decoration: InputDecoration(
                                   labelText: 'Kata Sandi',
                                   hintText: 'Minimal 8 karakter',
-                                  helperText:
-                                      '${_passwordController.text.length}/8 minimal karakter',
+                                  helperText: _passwordController.text.isEmpty
+                                      ? null
+                                      : '${_passwordController.text.length}/8 karakter',
                                   prefixIcon: const ExcludeSemantics(
                                     child: Icon(Icons.lock_outline_rounded),
                                   ),
@@ -386,7 +385,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: AppSpacing.md),
+                              const SizedBox(height: 14),
 
                               DropdownButtonFormField<String>(
                                 value: _selectedProgramId,
@@ -398,7 +397,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   ),
                                   errorText: _fieldErrors['requestedProgramId'],
                                 ),
-                                hint: const Text('Pilih 1 Program'),
+                                hint: const Text('Pilih Program'),
                                 items: _programs
                                     .map(
                                       (program) => DropdownMenuItem<String>(
@@ -421,42 +420,51 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                         });
                                       },
                               ),
-                              const SizedBox(height: AppSpacing.lg),
+                              const SizedBox(height: 22),
 
-                              ElevatedButton(
-                                onPressed: _submitting ? null : _submit,
-                                child: _submitting
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : const Text('Daftar'),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusPill,
+                                  ),
+                                  boxShadow:
+                                      _submitting ? null : AppColors.shadowPrimary,
+                                ),
+                                child: ElevatedButton(
+                                  onPressed: _submitting ? null : _submit,
+                                  child: _submitting
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Text('Daftar'),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppSpacing.sm),
 
-                    Center(
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(
-                            AppSpacing.minTouchTarget,
-                            AppSpacing.minTouchTarget,
+                      Center(
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(
+                              AppSpacing.minTouchTarget,
+                              AppSpacing.minTouchTarget,
+                            ),
                           ),
+                          onPressed: _submitting ? null : () => context.go(AppRoutes.login),
+                          child: const Text('Sudah punya akun? Masuk'),
                         ),
-                        onPressed: _submitting ? null : () => context.go(AppRoutes.login),
-                        child: const Text('Sudah punya akun? Masuk'),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/skeleton_card.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../data/catalog_repository.dart';
 import '../domain/catalog_models.dart';
 
@@ -71,7 +72,7 @@ class _CatalogTopicsScreenState extends ConsumerState<CatalogTopicsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _subject?.name ?? widget.initialSubjectName ?? 'Daftar Bab/Topik';
+    final title = _subject?.name ?? widget.initialSubjectName ?? 'Daftar Bab';
     final programName = _subject?.program.name;
 
     return Scaffold(
@@ -87,9 +88,10 @@ class _CatalogTopicsScreenState extends ConsumerState<CatalogTopicsScreen> {
             ),
             if (programName != null && programName.isNotEmpty)
               Text(
-                'Program $programName',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                programName,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.primary500,
+                      fontWeight: FontWeight.w600,
                     ),
               ),
           ],
@@ -110,8 +112,8 @@ class _CatalogTopicsScreenState extends ConsumerState<CatalogTopicsScreen> {
       return ListView.separated(
         padding: const EdgeInsets.all(AppSpacing.md),
         itemCount: 4,
-        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-        itemBuilder: (_, __) => const SkeletonCard(lines: 3),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (_, __) => const SkeletonCard(lines: 2),
       );
     }
 
@@ -135,8 +137,7 @@ class _CatalogTopicsScreenState extends ConsumerState<CatalogTopicsScreen> {
         child: EmptyState(
           icon: Icons.folder_open_rounded,
           title: 'Belum ada Bab/Topik',
-          description:
-              'Belum ada bab atau topik pembelajaran tersedia pada mata pelajaran ini.',
+          description: 'Bab pembelajaran pada mata pelajaran ini belum tersedia.',
           actionLabel: 'Muat Ulang',
           onAction: _loadTopics,
         ),
@@ -145,21 +146,23 @@ class _CatalogTopicsScreenState extends ConsumerState<CatalogTopicsScreen> {
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, AppSpacing.xl),
       itemCount: _topics.length,
-      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final topic = _topics[index];
-        return _TopicCard(
-          key: ValueKey(topic.id),
-          indexNumber: index + 1,
-          topic: topic,
-          onTap: () {
-            context.push(
-              '/materials/topics/${topic.id}',
-              extra: topic.title,
-            );
-          },
+        return FadeSlideEntrance(
+          child: _TopicCard(
+            key: ValueKey(topic.id),
+            indexNumber: index + 1,
+            topic: topic,
+            onTap: () {
+              context.push(
+                '/materials/topics/${topic.id}',
+                extra: topic.title,
+              );
+            },
+          ),
         );
       },
     );
@@ -181,91 +184,87 @@ class _TopicCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final formattedNum = indexNumber.toString().padLeft(2, '0');
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primary50,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$indexNumber',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary500,
-                  ),
-                ),
+    return SoftCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primary50, Color(0xFFE0E7FF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              formattedNum,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  topic.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
+                ),
+                if (topic.description != null &&
+                    topic.description!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    topic.description!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    Text(
-                      topic.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium,
+                    _MaterialCountChip(
+                      icon: Icons.play_circle_filled_rounded,
+                      label: '${topic.publishedVideoCount} Video',
+                      bg: AppColors.categoryBlueBg,
+                      fg: AppColors.categoryBlueIcon,
                     ),
-                    if (topic.description != null &&
-                        topic.description!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        topic.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        _MaterialCountChip(
-                          icon: Icons.play_circle_outline_rounded,
-                          label: '${topic.publishedVideoCount} Video',
-                          bg: AppColors.categoryBlueBg,
-                          fg: AppColors.categoryBlueIcon,
-                        ),
-                        _MaterialCountChip(
-                          icon: Icons.picture_as_pdf_rounded,
-                          label: '${topic.publishedPdfCount} PDF',
-                          bg: AppColors.categoryPinkBg,
-                          fg: AppColors.categoryPinkIcon,
-                        ),
-                      ],
+                    _MaterialCountChip(
+                      icon: Icons.description_rounded,
+                      label: '${topic.publishedPdfCount} PDF',
+                      bg: AppColors.categoryPinkBg,
+                      fg: AppColors.categoryPinkIcon,
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
-                child: ExcludeSemantics(
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 4),
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textMuted,
+              size: 22,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -295,13 +294,13 @@ class _MaterialCountChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(child: Icon(icon, size: 14, color: fg)),
+          ExcludeSemantics(child: Icon(icon, size: 13.5, color: fg)),
           const SizedBox(width: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
               color: fg,
             ),
           ),

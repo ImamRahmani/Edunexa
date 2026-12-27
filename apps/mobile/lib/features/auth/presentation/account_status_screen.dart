@@ -6,11 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/edu_illustrations.dart';
+import '../../../core/widgets/soft_surface.dart';
 import '../../../core/widgets/status_badge.dart';
 import 'auth_controller.dart';
 
 /// MOB-03 — Layar Status Akun tanpa Bottom Navigation Bar (FR-003, FR-004, AC-001, AC-003, AC-004).
-/// Mendukung status: PENDING (Menunggu Persetujuan), REJECTED (Ditolak + alasan), DEACTIVATED (Dinonaktifkan).
 class AccountStatusScreen extends ConsumerWidget {
   const AccountStatusScreen({super.key});
 
@@ -39,7 +40,7 @@ class AccountStatusScreen extends ConsumerWidget {
     if (!launched && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tidak dapat membuka WhatsApp. Anda dapat menyalin nomor Admin di bawah.'),
+          content: Text('Tidak dapat membuka WhatsApp. Salin nomor Admin di bawah.'),
         ),
       );
     }
@@ -73,7 +74,7 @@ class AccountStatusScreen extends ConsumerWidget {
             StatusBadgeVariant.danger,
             'Ditolak',
             'Pendaftaran Akun Ditolak',
-            'Mohon periksa alasan penolakan dari Admin di bawah ini. Anda dapat mengajukan pendaftaran ulang menggunakan alamat email yang sama.',
+            'Periksa alasan dari Admin di bawah. Anda dapat mendaftar ulang dengan email yang sama.',
           ),
           'DEACTIVATED' => (
             Icons.block_rounded,
@@ -82,7 +83,7 @@ class AccountStatusScreen extends ConsumerWidget {
             StatusBadgeVariant.neutral,
             'Dinonaktifkan',
             'Akun Anda Dinonaktifkan',
-            'Akses materi, latihan soal, dan jadwal Live Class sedang dihentikan oleh Admin Edunexa. Hubungi Admin untuk informasi lebih lanjut.',
+            'Akses belajar sedang dihentikan sementara oleh Admin Edunexa.',
           ),
           _ => (
             Icons.hourglass_top_rounded,
@@ -91,7 +92,7 @@ class AccountStatusScreen extends ConsumerWidget {
             StatusBadgeVariant.warning,
             'Menunggu Persetujuan',
             'Akun Menunggu Verifikasi Admin',
-            'Pendaftaran Anda telah diterima. Admin Edunexa akan memverifikasi data dan mengaktifkan Program belajar Anda terlebih dahulu.',
+            'Data pendaftaran Anda sedang diperiksa Admin sebelum Program diaktifkan.',
           ),
         };
 
@@ -103,24 +104,19 @@ class AccountStatusScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+              child: FadeSlideEntrance(
+                child: SoftCard(
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
-                        child: Container(
-                          width: 68,
-                          height: 68,
-                          decoration: BoxDecoration(
-                            color: iconBg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: ExcludeSemantics(
-                            child: Icon(icon, size: 34, color: iconColor),
-                          ),
+                        child: LayeredEmblem(
+                          icon: icon,
+                          bgColor: iconBg,
+                          iconColor: iconColor,
+                          size: 84,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -130,13 +126,13 @@ class AccountStatusScreen extends ConsumerWidget {
                           label: badgeLabel,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 14),
                       Text(
                         title,
                         textAlign: TextAlign.center,
                         style: textTheme.headlineMedium,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: 8),
                       Text(
                         description,
                         textAlign: TextAlign.center,
@@ -152,17 +148,14 @@ class AccountStatusScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: AppColors.dangerBg,
                             borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                            border: Border.all(
-                              color: AppColors.dangerIcon.withValues(alpha: 0.35),
-                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Alasan Penolakan dari Admin:',
+                                'Alasan Penolakan',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.dangerText,
                                 ),
@@ -173,7 +166,7 @@ class AccountStatusScreen extends ConsumerWidget {
                                 style: const TextStyle(
                                   fontSize: 14,
                                   height: 1.45,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.dangerText,
                                 ),
                               ),
